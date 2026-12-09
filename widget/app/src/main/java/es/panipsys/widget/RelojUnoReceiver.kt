@@ -1,8 +1,10 @@
 // =============================================================================
 // Timestamp: 2026-12-09
-// Version: 1.2.0
+// Version: 1.4.2
 // Author & Credits: https://www.alawise.es/1-s
-// AppWidgetProvider driving live UTC AnalogClock + transparent PanIpSys dial.
+// Low-power AppWidgetProvider: native UTC clocks animate autonomously, ViewFlipper
+// advances f4_seg every 639ms, bitmap refreshes politely on subsection changes,
+// and onDisabled() clears alarms when the last widget is removed.
 // =============================================================================
 package es.panipsys.widget
 
@@ -14,17 +16,19 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.os.PowerManager
+import android.view.View
 import android.widget.RemoteViews
 
 class RelojUnoReceiver : AppWidgetProvider() {
 
     override fun onUpdate(sys_ctx: Context, sys_mgr: AppWidgetManager, lst_ids: IntArray) {
+        val chr_ts = System.currentTimeMillis()
+        val est_pan = PanIpSysCore.calcEst(chr_ts)
         for (wgt_id in lst_ids) {
-            actWgt(sys_ctx, sys_mgr, wgt_id)
+            actWgt(sys_ctx, sys_mgr, wgt_id, est_pan)
         }
         if (lst_ids.isNotEmpty()) {
-            prgAlm(sys_ctx)
+            prgAlm(sys_ctx, chr_ts + est_pan.ms_nxt)
         }
     }
 
@@ -34,69 +38,85 @@ class RelojUnoReceiver : AppWidgetProvider() {
         wgt_id: Int,
         new_opt: Bundle
     ) {
-        actWgt(sys_ctx, sys_mgr, wgt_id)
+        val est_pan = PanIpSysCore.calcEst(System.currentTimeMillis())
+        actWgt(sys_ctx, sys_mgr, wgt_id, est_pan)
+    }
+
+    override fun onDisabled(sys_ctx: Context) {
+        super.onDisabled(sys_ctx)
+        cnlAlm(sys_ctx)
     }
 
     override fun onReceive(sys_ctx: Context, sys_int: Intent) {
         super.onReceive(sys_ctx, sys_int)
         val act_str = sys_int.action ?: return
-        if (act_str == "es.panipsys.widget.ACT_SYNC" ||
+        if (act_str == ACT_SUB ||
             act_str == Intent.ACTION_TIME_CHANGED ||
-            act_str == Intent.ACTION_TIMEZONE_CHANGED ||
-            act_str == Intent.ACTION_SCREEN_ON
+            act_str == Intent.ACTION_TIMEZONE_CHANGED
         ) {
             val sys_mgr = AppWidgetManager.getInstance(sys_ctx)
             val cmp_nom = ComponentName(sys_ctx, RelojUnoReceiver::class.java)
-            onUpdate(sys_ctx, sys_mgr, sys_mgr.getAppWidgetIds(cmp_nom))
+            val lst_ids = sys_mgr.getAppWidgetIds(cmp_nom)
+            if (lst_ids.isEmpty()) {
+                cnlAlm(sys_ctx)
+            } else {
+                onUpdate(sys_ctx, sys_mgr, lst_ids)
+            }
         }
     }
 
     companion object {
-        fun actWgt(sys_ctx: Context, sys_mgr: AppWidgetManager, wgt_id: Int) {
-            val chr_ts = System.currentTimeMillis()
-            val est_pan = PanIpSysCore.calcEst(chr_ts)
+        private const val ACT_SUB = "es.panipsys.widget.ACT_SUB"
+        private const val COD_ALM = 1001
+
+        fun actWgt(sys_ctx: Context, sys_mgr: AppWidgetManager, wgt_id: Int, est_pan: EstPan) {
             val opt_bnd = sys_mgr.getAppWidgetOptions(wgt_id)
             val min_w = opt_bnd.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140)
             val min_h = opt_bnd.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 140)
 
-            // 2x2 shows strictly the watch dial; larger grids draw telemetry INSIDE the dial
-            val ver_dat = (min_w >= 210 && min_h >= 210)
-            val dim_bmp = if (ver_dat) 640 else 512
+            val ver_dat = (min_w >= 210 || min_h >= 210)
+            val dim_bmp = if (ver_dat) 512 else 384
 
             val rmt_vw = RemoteViews(sys_ctx.packageName, R.layout.reloj_uno_widget)
             rmt_vw.setImageViewBitmap(
                 R.id.img_esfera,
-                EsferaCanvas.rndEsf(est_pan, dim_bmp, ver_dat)
+                EsferaCanvas.rndEsf(est_pan, dim_bmp, ver_dat, dib_agu = false)
             )
+            rmt_vw.setViewVisibility(R.id.lyt_utc_int, if (ver_dat) View.VISIBLE else View.GONE)
+            rmt_vw.setDisplayedChild(R.id.flp_f4_seg, est_pan.f4_seg.coerceIn(0, 22))
 
-            // Tap anywhere on the watch to force immediate glyph synchronization
-            val int_syn = Intent(sys_ctx, RelojUnoReceiver::class.java).apply {
-                action = "es.panipsys.widget.ACT_SYNC"
+            val int_act = Intent(sys_ctx, ObservatorioActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
-            val pnd_syn = PendingIntent.getBroadcast(
-                sys_ctx, wgt_id, int_syn,
+            val pnd_act = PendingIntent.getActivity(
+                sys_ctx, wgt_id, int_act,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            rmt_vw.setOnClickPendingIntent(R.id.raiz_widget, pnd_syn)
+            rmt_vw.setOnClickPendingIntent(R.id.raiz_widget, pnd_act)
 
             sys_mgr.updateAppWidget(wgt_id, rmt_vw)
         }
 
-        private fun prgAlm(sys_ctx: Context) {
-            val sys_alm = sys_ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val sys_pwr = sys_ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
-            val int_syn = Intent(sys_ctx, RelojUnoReceiver::class.java).apply {
-                action = "es.panipsys.widget.ACT_SYNC"
+        private fun obtPndAlm(sys_ctx: Context): PendingIntent {
+            val int_sub = Intent(sys_ctx, RelojUnoReceiver::class.java).apply {
+                action = ACT_SUB
             }
-            val pnd_alm = PendingIntent.getBroadcast(
-                sys_ctx, 1001, int_syn,
+            return PendingIntent.getBroadcast(
+                sys_ctx, COD_ALM, int_sub,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            // Refresh glyphs every 15s while screen is awake (1 pseudo-minute), every 60s when idle
-            val chr_act = System.currentTimeMillis()
-            val pas_ms = if (sys_pwr.isInteractive) 15_000L else 60_000L
-            val nxt_ms = ((chr_act / pas_ms) + 1L) * pas_ms
-            sys_alm.setAndAllowWhileIdle(AlarmManager.RTC, nxt_ms, pnd_alm)
+        }
+
+        private fun prgAlm(sys_ctx: Context, chr_nxt: Long) {
+            val sys_alm = sys_ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            sys_alm.set(AlarmManager.RTC, chr_nxt, obtPndAlm(sys_ctx))
+        }
+
+        private fun cnlAlm(sys_ctx: Context) {
+            val sys_alm = sys_ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val pnd_alm = obtPndAlm(sys_ctx)
+            sys_alm.cancel(pnd_alm)
+            pnd_alm.cancel()
         }
     }
 }

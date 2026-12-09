@@ -16,8 +16,8 @@ android {
         applicationId = "es.panipsys.widget"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 10
+        versionName = "1.4.3"
     }
 
     flavorDimensions += "formfactor"

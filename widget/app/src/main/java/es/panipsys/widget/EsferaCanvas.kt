@@ -1,9 +1,10 @@
 // =============================================================================
 // Timestamp: 2026-12-09
-// Version: 1.2.0
+// Version: 1.4.2
 // Author & Credits: https://www.alawise.es/1-s
-// Transparent PanIpSys observatory dial renderer; renders digital UTC &
-// fractal telemetry strictly INSIDE the dial on grids larger than 2x2.
+// Shared observatory renderer: outputs transparent bitmaps for home widgets
+// and zero-allocation live frames for ObservatorioActivity. Distinguishes
+// leap Day 24 (M16/D24) with a golden halo + core dot on Star.
 // =============================================================================
 package es.panipsys.widget
 
@@ -27,23 +28,37 @@ object EsferaCanvas {
         Color.parseColor("#FF627A")  // Coral Red
     )
 
-    fun rndEsf(est_pan: EstPan, dim_px: Int = 512, ver_dat: Boolean = false): Bitmap {
+    fun rndEsf(
+        est_pan: EstPan,
+        dim_px: Int = 512,
+        ver_dat: Boolean = false,
+        dib_agu: Boolean = false
+    ): Bitmap {
         val bmp_esf = Bitmap.createBitmap(dim_px, dim_px, Bitmap.Config.ARGB_8888)
         val cnv_esf = Canvas(bmp_esf)
         cnv_esf.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+        dibCnv(cnv_esf, est_pan, dim_px.toFloat(), dim_px / 2f, dim_px / 2f, ver_dat, dib_agu)
+        return bmp_esf
+    }
 
+    fun dibCnv(
+        cnv_esf: Canvas,
+        est_pan: EstPan,
+        dim_px: Float,
+        cx: Float,
+        cy: Float,
+        ver_dat: Boolean,
+        dib_agu: Boolean
+    ) {
         val esc_f = dim_px / 450f
-        val cx = dim_px / 2f
-        val cy = dim_px / 2f
-
         val pnt = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        // 1. Subtle crosshairs & 4 dashed orbital tracks (r = 150, 126, 102, 78)
+        // 1. Crosshairs & 4 dashed orbital tracks (r = 150, 126, 102, 78)
         pnt.style = Paint.Style.STROKE
         pnt.color = Color.parseColor("#66334155")
         pnt.strokeWidth = 1.1f * esc_f
-        cnv_esf.drawLine(39f * esc_f, cy, 411f * esc_f, cy, pnt)
-        cnv_esf.drawLine(cx, 39f * esc_f, cx, 411f * esc_f, pnt)
+        cnv_esf.drawLine(cx - 186f * esc_f, cy, cx + 186f * esc_f, cy, pnt)
+        cnv_esf.drawLine(cx, cy - 186f * esc_f, cx, cy + 186f * esc_f, pnt)
 
         pnt.color = Color.parseColor("#80475569")
         pnt.pathEffect = DashPathEffect(floatArrayOf(2.5f * esc_f, 4f * esc_f), 0f)
@@ -104,36 +119,50 @@ object EsferaCanvas {
         pnt.strokeWidth = 2.2f * esc_f
         cnv_esf.drawCircle(cx, cy, 216f * esc_f, pnt)
 
-        // 5. Internal readout strictly INSIDE the dial when grid has extra room (> 2x2)
+        // 5. Internal readout strictly INSIDE the dial
         if (ver_dat) {
-            val txt_sup = String.format(
-                Locale.US, "A%02d %02d/%02d · %02d:%02d UTC",
-                est_pan.ano_act, est_pan.mes_act, est_pan.dia_act,
-                est_pan.utc_hor, est_pan.utc_min
-            )
-            val txt_inf = String.format(
-                Locale.US, "%02d:%02d:%02d:%02d",
-                est_pan.f1_hor, est_pan.f2_sub, est_pan.f3_min, est_pan.f4_seg
-            )
-            drwTxtInt(cnv_esf, txt_sup, cx, cy - 86f * esc_f, 13.5f * esc_f, Color.parseColor("#EEF2F1"), esc_f)
-            drwTxtInt(cnv_esf, txt_inf, cx, cy + 98f * esc_f, 15.0f * esc_f, Color.parseColor("#D8B4FE"), esc_f)
+            if (dib_agu) {
+                val txt_sup = String.format(
+                    Locale.US, "A%02d %02d/%02d · %02d:%02d:%02d UTC",
+                    est_pan.ano_act, est_pan.mes_act, est_pan.dia_act,
+                    est_pan.utc_hor, est_pan.utc_min, est_pan.utc_seg
+                )
+                val txt_inf = String.format(
+                    Locale.US, "%02d:%02d:%02d:%02d",
+                    est_pan.f1_hor, est_pan.f2_sub, est_pan.f3_min, est_pan.f4_seg
+                )
+                drwTxtInt(cnv_esf, txt_sup, cx, cy - 86f * esc_f, 13.0f * esc_f, Color.parseColor("#EEF2F1"), esc_f)
+                drwTxtInt(cnv_esf, txt_inf, cx, cy + 98f * esc_f, 15.5f * esc_f, Color.parseColor("#D8B4FE"), esc_f)
+            } else {
+                val txt_pan = String.format(
+                    Locale.US, "A%02d %02d/%02d · %02d:%02d",
+                    est_pan.ano_act, est_pan.mes_act, est_pan.dia_act,
+                    est_pan.f1_hor, est_pan.f2_sub
+                )
+                drwTxtInt(cnv_esf, txt_pan, cx, cy + 98f * esc_f, 14.0f * esc_f, Color.parseColor("#D8B4FE"), esc_f)
+            }
         }
 
         // 6. PanIpSys Glyphs on 4 colors x 4 orbits (r = 150, 126, 102, 78)
         val orb_rads = floatArrayOf(150f, 126f, 102f, 78f)
 
-        // Star (☆): Day (23 sections) + Year (4x4)
+        // Star (☆): Day (23 sections) + Year (4x4); leap Day 24 gets golden halo + dot
         val idx_ano = (est_pan.ano_act - 1) and 15
         val ang_est = Math.toRadians(((est_pan.dia_act - 1) % 23) * (360.0 / 23.0) - 90.0)
         val rad_est = orb_rads[idx_ano / 4] * esc_f
-        drwEst(
-            cnv_esf,
-            cx + rad_est * cos(ang_est).toFloat(),
-            cy + rad_est * sin(ang_est).toFloat(),
-            9.5f * esc_f,
-            pal_col[idx_ano % 4],
-            esc_f
-        )
+        val est_x = cx + rad_est * cos(ang_est).toFloat()
+        val est_y = cy + rad_est * sin(ang_est).toFloat()
+        if (est_pan.flg_d24) {
+            val p_hal = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = Color.parseColor("#FDE047")
+                strokeWidth = 2.0f * esc_f
+            }
+            cnv_esf.drawCircle(est_x, est_y, 13.5f * esc_f, p_hal)
+            p_hal.style = Paint.Style.FILL
+            cnv_esf.drawCircle(est_x, est_y, 2.8f * esc_f, p_hal)
+        }
+        drwEst(cnv_esf, est_x, est_y, 9.5f * esc_f, pal_col[idx_ano % 4], esc_f)
 
         // Square (□): Pseudo-hour (16 sections) + Subsection (4x4)
         val idx_sub = est_pan.f2_sub and 15
@@ -146,20 +175,64 @@ object EsferaCanvas {
         val med_c = 6.5f * esc_f
         cnv_esf.drawRect(qc_x - med_c, qc_y - med_c, qc_x + med_c, qc_y + med_c, pnt)
 
-        // Triangle (△): Pseudo-second (23 sections) + Pseudo-minute (4x4)
-        val idx_min = est_pan.f3_min and 15
-        val ang_tri = Math.toRadians(est_pan.f4_seg * (360.0 / 23.0) - 90.0)
-        val rad_tri = orb_rads[idx_min / 4] * esc_f
-        drwTri(
-            cnv_esf,
-            cx + rad_tri * cos(ang_tri).toFloat(),
-            cy + rad_tri * sin(ang_tri).toFloat(),
-            8.0f * esc_f,
-            pal_col[idx_min % 4],
-            esc_f
-        )
+        // Triangle (△): in widget mode flp_f4_seg animates f4_seg natively;
+        // in live Activity mode (dib_agu=true) draw full colored/orbital triangle
+        if (dib_agu) {
+            val idx_min = est_pan.f3_min and 15
+            val ang_tri = Math.toRadians(est_pan.f4_seg * (360.0 / 23.0) - 90.0)
+            val rad_tri = orb_rads[idx_min / 4] * esc_f
+            drwTri(
+                cnv_esf,
+                cx + rad_tri * cos(ang_tri).toFloat(),
+                cy + rad_tri * sin(ang_tri).toFloat(),
+                8.0f * esc_f,
+                pal_col[idx_min % 4],
+                esc_f
+            )
+        }
 
-        return bmp_esf
+        // 7. Live UTC hands (only when rendered by ObservatorioActivity; widget uses native AnalogClock)
+        if (dib_agu) {
+            val ang_hor = Math.toRadians(((est_pan.utc_hor % 12) + est_pan.utc_min / 60.0) * 30.0 - 90.0)
+            val ang_min = Math.toRadians((est_pan.utc_min + est_pan.utc_seg / 60.0) * 6.0 - 90.0)
+            val ang_seg = Math.toRadians(est_pan.utc_seg * 6.0 - 90.0)
+
+            pnt.strokeCap = Paint.Cap.ROUND
+            pnt.color = Color.WHITE
+            pnt.strokeWidth = 6.0f * esc_f
+            cnv_esf.drawLine(
+                cx - 16f * esc_f * cos(ang_hor).toFloat(),
+                cy - 16f * esc_f * sin(ang_hor).toFloat(),
+                cx + 126f * esc_f * cos(ang_hor).toFloat(),
+                cy + 126f * esc_f * sin(ang_hor).toFloat(),
+                pnt
+            )
+
+            pnt.strokeWidth = 4.0f * esc_f
+            cnv_esf.drawLine(
+                cx - 18f * esc_f * cos(ang_min).toFloat(),
+                cy - 18f * esc_f * sin(ang_min).toFloat(),
+                cx + 171f * esc_f * cos(ang_min).toFloat(),
+                cy + 171f * esc_f * sin(ang_min).toFloat(),
+                pnt
+            )
+
+            pnt.color = Color.parseColor("#FF2B83")
+            pnt.strokeWidth = 2.4f * esc_f
+            cnv_esf.drawLine(
+                cx - 26f * esc_f * cos(ang_seg).toFloat(),
+                cy - 26f * esc_f * sin(ang_seg).toFloat(),
+                cx + 189f * esc_f * cos(ang_seg).toFloat(),
+                cy + 189f * esc_f * sin(ang_seg).toFloat(),
+                pnt
+            )
+
+            pnt.style = Paint.Style.FILL
+            pnt.color = Color.parseColor("#172025")
+            cnv_esf.drawCircle(cx, cy, 9.0f * esc_f, pnt)
+            pnt.color = Color.parseColor("#FF2B83")
+            cnv_esf.drawCircle(cx, cy, 5.5f * esc_f, pnt)
+        }
     }
 
     private fun drwTxtInt(cnv: Canvas, txt: String, px: Float, py: Float, tam: Float, col: Int, esc: Float) {

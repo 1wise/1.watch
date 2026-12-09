@@ -1,27 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Timestamp: 2026-12-09
-  Version: 1.0.3
+  Version: 1.3.0
   Author & Credits: https://www.alawise.es/1-s
-  Manifest for Calendario y Reloj 1 Android Phone & Tablet Home Screen Widget.
+  Minimal zero-permission manifest for 1 Watch widget + live Observatory view.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true">
 
+        <activity
+            android:name=".ObservatorioActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <receiver
             android:name=".RelojUnoReceiver"
-            android:exported="true"
-            android:label="@string/app_name">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="es.panipsys.widget.ACT_SYNC" />
-                <action android:name="android.intent.action.TIME_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="es.panipsys.widget.ACT_SUB" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="450dp"
-    android:height="450dp"
-    android:viewportWidth="450"
-    android:viewportHeight="450" />
+<!--
+  Timestamp: 2026-12-09
+  Version: 1.3.2
+  Author & Credits: https://www.alawise.es/1-s
+  Safe transparent shape dial for Android AnalogClock inside RemoteViews.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@android:color/transparent" />
+    <size
+        android:width="180dp"
+        android:height="180dp" />
+</shape>
