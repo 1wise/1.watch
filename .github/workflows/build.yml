@@ -1,0 +1,42 @@
+# ==============================================================================
+# Timestamp: 2026-12-09
+# Version: 1.0.1
+# Author & Credits: [https://www.alawise.es/1-s](https://www.alawise.es/1-s)
+# GitHub Actions CI verifying clean pre-compilation builds & zero-dex WFF v2.
+# ==============================================================================
+name: Build 1 Watch Suite
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Wear OS Watch Face & verify zero .dex in AAB
+        working-directory: wearos
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease
+          python3 -c 'import zipfile, glob; f=glob.glob("app/build/outputs/bundle/release/*.aab")[0]; dex=[n for n in zipfile.ZipFile(f).namelist() if n.endswith(".dex")]; assert not dex, dex; print("[OK] 0 .dex in", f)'
+
+      - name: Build Android Mobile & Tablet Widgets
+        working-directory: widget
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleMovilDebug assembleTabletDebug

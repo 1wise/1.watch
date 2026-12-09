@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-09
+  Version: 1.1.0
+  Author & Credits: https://www.alawise.es/1-s
+  100% transparent widget container background for Android phone & tablet launchers.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+</shape>

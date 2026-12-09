@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-09
+  Version: 0.6.0-alpha
+  Author & Credits: https://www.alawise.es/1-s
+  WatchFaceInfo metadata required by Wear OS watch face selector.
+-->
+<WatchFaceInfo>
+    <Preview value="@drawable/preview_panipsys" />
+    <Category value="CATEGORY_EMPTY" />
+    <AvailableInRetail value="false" />
+    <MultipleInstancesAllowed value="true" />
+    <Editable value="true" />
+</WatchFaceInfo>

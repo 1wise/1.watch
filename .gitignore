@@ -1,0 +1,26 @@
+# ==============================================================================
+# Timestamp: 2026-12-09
+# Version: 1.0.1
+# Author & Credits: [https://www.alawise.es/1-s](https://www.alawise.es/1-s)
+# Keep compiled binaries, IDE noise, and private signing keys out of Git.
+# ==============================================================================
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.jks
+*.keystore
+*.p12
+*.pem
+*.log
+local.properties
+keystore.properties
+.gradle/
+build/
+**/build/
+dist/
+.idea/
+*.iml
+.DS_Store
+captures/

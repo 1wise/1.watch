@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-09
+  Version: 1.2.0
+  Author & Credits: https://www.alawise.es/1-s
+  Tablet flavor provider: 3x3 transparent square dial with internal telemetry.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_desc"
+    android:initialLayout="@layout/reloj_uno_widget"
+    android:previewLayout="@layout/reloj_uno_widget"
+    android:minWidth="220dp"
+    android:minHeight="220dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="3"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

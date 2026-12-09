@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-09
+  Version: 0.5.0-alpha
+  Author & Credits: https://www.alawise.es/1-s
+  Minimal low-luminance Always-On Display (AOD) outline for OLED burn-in safety.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="450" viewBox="0 0 450 450">
+  <rect width="450" height="450" fill="#000000" />
+  <circle cx="225" cy="225" r="215" fill="none" stroke="#3B2E7A" stroke-width="1.2" />
+  <g stroke="#64748B" stroke-width="2" stroke-linecap="round">
+    <line x1="225" y1="19" x2="225" y2="33" />
+    <line x1="431" y1="225" x2="417" y2="225" />
+    <line x1="225" y1="431" x2="225" y2="417" />
+    <line x1="19" y1="225" x2="33" y2="225" />
+  </g>
+</svg>

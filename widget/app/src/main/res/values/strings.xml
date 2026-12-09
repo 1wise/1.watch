@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-09
+  Version: 1.2.1
+  Author & Credits: https://www.alawise.es/1-s
+  International display name "1 Watch" so it sorts first in app/widget lists.
+-->
+<resources>
+    <string name="app_name">1 Watch</string>
+    <string name="widget_desc">Transparent UTC observatory dial and PanIpSys 16/23 fractal clock</string>
+</resources>

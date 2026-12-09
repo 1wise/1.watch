@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-09
+  Version: 1.2.0
+  Author & Credits: https://www.alawise.es/1-s
+  100% transparent dial-only layout: live UTC AnalogClock layered over
+  EsferaCanvas; telemetry renders strictly inside the dial when expanded.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz_widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:padding="2dp">
+
+    <ImageView
+        android:id="@+id/img_esfera"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:adjustViewBounds="true"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/app_name"
+        android:scaleType="fitCenter" />
+
+    <AnalogClock
+        android:id="@+id/clk_utc"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:dial="@drawable/ic_reloj_dial_transp"
+        android:hand_hour="@drawable/ic_hand_hour"
+        android:hand_minute="@drawable/ic_hand_minute"
+        android:hand_second="@drawable/ic_hand_second"
+        android:timeZone="UTC" />
+</FrameLayout>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-09
+  Version: 1.3.5
+  Author & Credits: https://www.alawise.es/1-s
+  International display name "1 Watch" for Wear OS Watch Face picker.
+-->
+<resources>
+    <string name="app_name">1 Watch</string>
+    <string name="watch_face_name">1 Watch</string>
+</resources>
