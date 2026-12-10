@@ -1,10 +1,10 @@
 // =============================================================================
-// Timestamp: 2026-12-09
-// Version: 1.4.2
+// Timestamp: 2026-12-10
+// Version: 1.5.0
 // Author & Credits: https://www.alawise.es/1-s
-// Shared observatory renderer: outputs transparent bitmaps for home widgets
-// and zero-allocation live frames for ObservatorioActivity. Distinguishes
-// leap Day 24 (M16/D24) with a golden halo + core dot on Star.
+// Renders the PanIpSys observatory dial matching the Wear OS aesthetic:
+// dark circular disc with radial scale, 4 orbital rings, leap Day 24 marker,
+// and upper/lower internal readouts.
 // =============================================================================
 package es.panipsys.widget
 
@@ -15,6 +15,8 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import java.util.Locale
 import kotlin.math.cos
@@ -31,7 +33,7 @@ object EsferaCanvas {
     fun rndEsf(
         est_pan: EstPan,
         dim_px: Int = 512,
-        ver_dat: Boolean = false,
+        ver_dat: Boolean = true,
         dib_agu: Boolean = false
     ): Bitmap {
         val bmp_esf = Bitmap.createBitmap(dim_px, dim_px, Bitmap.Config.ARGB_8888)
@@ -53,6 +55,19 @@ object EsferaCanvas {
         val esc_f = dim_px / 450f
         val pnt = Paint(Paint.ANTI_ALIAS_FLAG)
 
+        // 0. Wear OS circular dial disc (#090F13 -> #05080A)
+        val rad_disc = 220f * esc_f
+        val pnt_disc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            shader = RadialGradient(
+                cx, cy, rad_disc,
+                intArrayOf(Color.parseColor("#0D1519"), Color.parseColor("#05080A")),
+                floatArrayOf(0.0f, 1.0f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        cnv_esf.drawCircle(cx, cy, rad_disc, pnt_disc)
+
         // 1. Crosshairs & 4 dashed orbital tracks (r = 150, 126, 102, 78)
         pnt.style = Paint.Style.STROKE
         pnt.color = Color.parseColor("#66334155")
@@ -60,7 +75,7 @@ object EsferaCanvas {
         cnv_esf.drawLine(cx - 186f * esc_f, cy, cx + 186f * esc_f, cy, pnt)
         cnv_esf.drawLine(cx, cy - 186f * esc_f, cx, cy + 186f * esc_f, pnt)
 
-        pnt.color = Color.parseColor("#80475569")
+        pnt.color = Color.parseColor("#88475569")
         pnt.pathEffect = DashPathEffect(floatArrayOf(2.5f * esc_f, 4f * esc_f), 0f)
         for (rad_orb in floatArrayOf(150f, 126f, 102f, 78f)) {
             cnv_esf.drawCircle(cx, cy, rad_orb * esc_f, pnt)
@@ -116,30 +131,37 @@ object EsferaCanvas {
             )
         }
         pnt.color = Color.parseColor("#7252DE")
-        pnt.strokeWidth = 2.2f * esc_f
+        pnt.strokeWidth = 2.4f * esc_f
         cnv_esf.drawCircle(cx, cy, 216f * esc_f, pnt)
 
-        // 5. Internal readout strictly INSIDE the dial
+        // 5. Full Wear OS text stack inside upper & lower dial arcs
         if (ver_dat) {
+            // Upper headers: UTC + COORDINATED UNIVERSAL TIME (native TextClock sits right below in widget)
+            drwTxtInt(cnv_esf, "UTC", cx, cy - 118f * esc_f, 13.0f * esc_f, Color.parseColor("#C79CFF"), esc_f)
+            drwTxtInt(cnv_esf, "COORDINATED UNIVERSAL TIME", cx, cy - 103f * esc_f, 7.5f * esc_f, Color.parseColor("#94A3B8"), esc_f)
+
+            // Lower headers: PANIPSYS 16/23 + date/fractal line
+            drwTxtInt(cnv_esf, "PANIPSYS · 16/23", cx, cy + 84f * esc_f, 8.0f * esc_f, Color.parseColor("#94A3B8"), esc_f)
+
             if (dib_agu) {
-                val txt_sup = String.format(
-                    Locale.US, "A%02d %02d/%02d · %02d:%02d:%02d UTC",
-                    est_pan.ano_act, est_pan.mes_act, est_pan.dia_act,
+                val txt_utc = String.format(
+                    Locale.US, "%02d:%02d:%02d UTC",
                     est_pan.utc_hor, est_pan.utc_min, est_pan.utc_seg
                 )
                 val txt_inf = String.format(
-                    Locale.US, "%02d:%02d:%02d:%02d",
+                    Locale.US, "A%02d %02d/%02d · %02d:%02d:%02d:%02d",
+                    est_pan.ano_act, est_pan.mes_act, est_pan.dia_act,
                     est_pan.f1_hor, est_pan.f2_sub, est_pan.f3_min, est_pan.f4_seg
                 )
-                drwTxtInt(cnv_esf, txt_sup, cx, cy - 86f * esc_f, 13.0f * esc_f, Color.parseColor("#EEF2F1"), esc_f)
-                drwTxtInt(cnv_esf, txt_inf, cx, cy + 98f * esc_f, 15.5f * esc_f, Color.parseColor("#D8B4FE"), esc_f)
+                drwTxtInt(cnv_esf, txt_utc, cx, cy - 82f * esc_f, 15.0f * esc_f, Color.parseColor("#EEF2F1"), esc_f)
+                drwTxtInt(cnv_esf, txt_inf, cx, cy + 102f * esc_f, 12.5f * esc_f, Color.parseColor("#D8B4FE"), esc_f)
             } else {
                 val txt_pan = String.format(
                     Locale.US, "A%02d %02d/%02d · %02d:%02d",
                     est_pan.ano_act, est_pan.mes_act, est_pan.dia_act,
                     est_pan.f1_hor, est_pan.f2_sub
                 )
-                drwTxtInt(cnv_esf, txt_pan, cx, cy + 98f * esc_f, 14.0f * esc_f, Color.parseColor("#D8B4FE"), esc_f)
+                drwTxtInt(cnv_esf, txt_pan, cx, cy + 102f * esc_f, 13.0f * esc_f, Color.parseColor("#D8B4FE"), esc_f)
             }
         }
 
@@ -175,8 +197,7 @@ object EsferaCanvas {
         val med_c = 6.5f * esc_f
         cnv_esf.drawRect(qc_x - med_c, qc_y - med_c, qc_x + med_c, qc_y + med_c, pnt)
 
-        // Triangle (△): in widget mode flp_f4_seg animates f4_seg natively;
-        // in live Activity mode (dib_agu=true) draw full colored/orbital triangle
+        // Triangle (△): animated by ViewFlipper in widget; full color/orbit in ObservatorioActivity
         if (dib_agu) {
             val idx_min = est_pan.f3_min and 15
             val ang_tri = Math.toRadians(est_pan.f4_seg * (360.0 / 23.0) - 90.0)
@@ -191,7 +212,7 @@ object EsferaCanvas {
             )
         }
 
-        // 7. Live UTC hands (only when rendered by ObservatorioActivity; widget uses native AnalogClock)
+        // 7. Live UTC hands when rendered inside ObservatorioActivity
         if (dib_agu) {
             val ang_hor = Math.toRadians(((est_pan.utc_hor % 12) + est_pan.utc_min / 60.0) * 30.0 - 90.0)
             val ang_min = Math.toRadians((est_pan.utc_min + est_pan.utc_seg / 60.0) * 6.0 - 90.0)

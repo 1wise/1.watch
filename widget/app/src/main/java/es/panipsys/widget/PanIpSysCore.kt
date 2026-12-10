@@ -1,9 +1,10 @@
 // =============================================================================
-// Timestamp: 2026-12-09
-// Version: 1.4.3
+// Timestamp: 2026-12-10
+// Version: 1.5.2
 // Author & Credits: https://www.alawise.es/1-s
 // Deterministic PanIpSys 128-year civil + 16/23 Euclidean fractal engine
-// modeled after time.1-s.es UTC millisecond calculation (zero TZ mutation).
+// enforcing the exact 4-quarter distribution (23,23,23,22 x3 + 23,23,23,23 = 365)
+// for both calendar months and intraday f3_min/f4_seg steps.
 // =============================================================================
 package es.panipsys.widget
 
@@ -23,18 +24,19 @@ data class EstPan(
 )
 
 object PanIpSysCore {
-    // Reference Epoch T0: 2020-06-22T00:00:00Z -> A01 01/01 00:00:00:00
     private const val EPC_MS = 1_592_784_000_000L
     private const val DIA_MS = 86_400_000L
     private const val CIC_128 = 46_751L
+    private const val PAS_SUB = 365L
 
-    private val cfg_mes_com = intArrayOf(
+    // Exact 4-quarter table: 91 + 91 + 91 + 92 = 365
+    private val cfg_crt_com = intArrayOf(
         23, 23, 23, 22,
         23, 23, 23, 22,
         23, 23, 23, 22,
         23, 23, 23, 23
     )
-    private val cfg_mes_bis = intArrayOf(
+    private val cfg_crt_bis = intArrayOf(
         23, 23, 23, 22,
         23, 23, 23, 22,
         23, 23, 23, 22,
@@ -42,7 +44,7 @@ object PanIpSysCore {
     )
 
     fun calcEst(chr_ts: Long): EstPan {
-        // Compute civil date along the 128-year cycle (46,751 days) from UTC ms
+        // 1. Civil 128-year cycle (46,751 days)
         val dia_epc = Math.floorDiv(chr_ts - EPC_MS, DIA_MS)
         var dia_rem = Math.floorMod(dia_epc, CIC_128).toInt()
         var ano_idx = 0
@@ -56,7 +58,7 @@ object PanIpSysCore {
             ano_idx++
         }
 
-        val tbl_mes = if (flg_bis) cfg_mes_bis else cfg_mes_com
+        val tbl_mes = if (flg_bis) cfg_crt_bis else cfg_crt_com
         var mes_idx = 0
         while (mes_idx < 15 && dia_rem >= tbl_mes[mes_idx]) {
             dia_rem -= tbl_mes[mes_idx]
@@ -67,14 +69,14 @@ object PanIpSysCore {
         val mes_act = mes_idx + 1
         val dia_act = dia_rem + 1
 
-        // Extract exact UTC time components directly from ms within the UTC day
+        // 2. Pure UTC extraction
         val ms_dia = Math.floorMod(chr_ts, DIA_MS)
         val seg_dia = (ms_dia / 1000L).toInt()
         val utc_hor = seg_dia / 3600
         val utc_min = (seg_dia % 3600) / 60
         val utc_seg = seg_dia % 60
 
-        // Euclidean 16/23 intraday fractal (235/235/235/234 s per 939s block)
+        // 3. Intraday fractal: 16 -> 23 (235/235/235/234 s) -> 4 quarters (365 steps)
         val f1_hor = (ms_dia / 5_400_000L).toInt()
         val ms_f1 = ms_dia % 5_400_000L
         val seg_f1 = (ms_f1 / 1000L).toInt()
@@ -88,9 +90,14 @@ object PanIpSysCore {
         val ini_f2 = (blq_f2 * 939L + sub_blq * 235L) * 1000L
         val ms_f2 = ms_f1 - ini_f2
 
-        // Integer-only f3_min and f4_seg matching the canonical Euclidean spec
-        val f3_min = ((ms_f2 * 16L) / dur_f2).toInt()
-        val f4_seg = ((((ms_f2 * 16L) % dur_f2) * 23L) / dur_f2).toInt()
+        // Map ms_f2 onto 365 steps respecting 23,23,23,22 / 23,23,23,23 quarters
+        var pas_rem = ((ms_f2 * PAS_SUB) / dur_f2).toInt().coerceIn(0, 364)
+        var f3_min = 0
+        while (f3_min < 15 && pas_rem >= cfg_crt_com[f3_min]) {
+            pas_rem -= cfg_crt_com[f3_min]
+            f3_min++
+        }
+        val f4_seg = pas_rem
         val ms_nxt = maxOf(1000L, dur_f2 - ms_f2)
 
         return EstPan(

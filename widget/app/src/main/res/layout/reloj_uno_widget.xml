@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Timestamp: 2026-12-09
-  Version: 1.4.0
+  Timestamp: 2026-12-10
+  Version: 1.5.2
   Author & Credits: https://www.alawise.es/1-s
-  Transparent widget with native UTC AnalogClock, optional internal UTC
-  TextClock (>2x2), and 23-step ViewFlipper for pseudo-second triangle (f4_seg).
+  WearOS-styled circular widget with native UTC AnalogClock, UTC TextClock,
+  and 23-step ViewFlipper (644ms = 235000/365) animating the f4_seg triangle.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/raiz_widget"
@@ -28,7 +28,7 @@
         android:layout_height="match_parent"
         android:autoStart="true"
         android:background="@android:color/transparent"
-        android:flipInterval="639">
+        android:flipInterval="644">
 
         <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_00" />
         <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_01" />
@@ -61,13 +61,13 @@
         android:layout_height="match_parent"
         android:background="@android:color/transparent"
         android:orientation="vertical"
-        android:visibility="gone"
+        android:visibility="visible"
         android:weightSum="100">
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="24" />
+            android:layout_weight="29" />
 
         <TextClock
             android:id="@+id/txt_utc_vivo"
@@ -90,7 +90,7 @@
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="60" />
+            android:layout_weight="55" />
     </LinearLayout>
 
     <AnalogClock

@@ -1,17 +1,17 @@
 // =============================================================================
-// Timestamp: 2026-12-09
-// Version: 1.4.3
+// Timestamp: 2026-12-10
+// Version: 1.5.2
 // Author & Credits: https://www.alawise.es/1-s
-// Client-side PanIpSys 128-year + 16/23 Euclidean calculator fed by nowMs
-// (Date.now() + serverOffsetMs) from time.1-s.es so web matches widget/wearos.
+// Web PanIpSys calculator matching PanIpSysCore.kt (exact 4-quarter 365-step
+// rule: 23,23,23,22 x3 + 23,23,23,23) fed by nowMs from time.1-s.es.
 // =============================================================================
 'use strict';
 
 const EPC_MS_1S = 1592784000000;
 const DIA_MS_1S = 86400000;
 const CIC_128_1S = 46751;
-const MES_COM_1S = [23, 23, 23, 22, 23, 23, 23, 22, 23, 23, 23, 22, 23, 23, 23, 23];
-const MES_BIS_1S = [23, 23, 23, 22, 23, 23, 23, 22, 23, 23, 23, 22, 23, 23, 23, 24];
+const CRT_COM_1S = [23, 23, 23, 22, 23, 23, 23, 22, 23, 23, 23, 22, 23, 23, 23, 23];
+const CRT_BIS_1S = [23, 23, 23, 22, 23, 23, 23, 22, 23, 23, 23, 22, 23, 23, 23, 24];
 
 function calcPanIpSysFromMs(chr_ts) {
   const dia_epc = Math.floor((chr_ts - EPC_MS_1S) / DIA_MS_1S);
@@ -27,7 +27,7 @@ function calcPanIpSysFromMs(chr_ts) {
     ano_idx++;
   }
 
-  const tbl_mes = flg_bis ? MES_BIS_1S : MES_COM_1S;
+  const tbl_mes = flg_bis ? CRT_BIS_1S : CRT_COM_1S;
   let mes_idx = 0;
   while (mes_idx < 15 && dia_rem >= tbl_mes[mes_idx]) {
     dia_rem -= tbl_mes[mes_idx];
@@ -46,8 +46,13 @@ function calcPanIpSysFromMs(chr_ts) {
   const dur_f2 = (sub_blq === 3) ? 234000 : 235000;
   const ms_f2 = ms_f1 - (blq_f2 * 939 + sub_blq * 235) * 1000;
 
-  const f3_min = Math.floor((ms_f2 * 16) / dur_f2);
-  const f4_seg = Math.floor((((ms_f2 * 16) % dur_f2) * 23) / dur_f2);
+  let pas_rem = Math.min(364, Math.max(0, Math.floor((ms_f2 * 365) / dur_f2)));
+  let f3_min = 0;
+  while (f3_min < 15 && pas_rem >= CRT_COM_1S[f3_min]) {
+    pas_rem -= CRT_COM_1S[f3_min];
+    f3_min++;
+  }
+  const f4_seg = pas_rem;
 
   const p2 = n => String(n).padStart(2, '0');
   return {

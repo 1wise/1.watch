@@ -1,10 +1,9 @@
 // =============================================================================
-// Timestamp: 2026-12-09
-// Version: 1.4.2
+// Timestamp: 2026-12-10
+// Version: 1.5.1
 // Author & Credits: https://www.alawise.es/1-s
-// Low-power AppWidgetProvider: native UTC clocks animate autonomously, ViewFlipper
-// advances f4_seg every 639ms, bitmap refreshes politely on subsection changes,
-// and onDisabled() clears alarms when the last widget is removed.
+// Keeps mobile and tablet widget rendering identical across sizes, opens
+// ObservatorioActivity on tap, and clears scheduled alarms in onDisabled().
 // =============================================================================
 package es.panipsys.widget
 
@@ -70,19 +69,16 @@ class RelojUnoReceiver : AppWidgetProvider() {
         private const val COD_ALM = 1001
 
         fun actWgt(sys_ctx: Context, sys_mgr: AppWidgetManager, wgt_id: Int, est_pan: EstPan) {
-            val opt_bnd = sys_mgr.getAppWidgetOptions(wgt_id)
-            val min_w = opt_bnd.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140)
-            val min_h = opt_bnd.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 140)
-
-            val ver_dat = (min_w >= 210 || min_h >= 210)
-            val dim_bmp = if (ver_dat) 512 else 384
+            // Identical visual elements on mobile and tablet across all grid sizes
+            val ver_dat = true
+            val dim_bmp = 512
 
             val rmt_vw = RemoteViews(sys_ctx.packageName, R.layout.reloj_uno_widget)
             rmt_vw.setImageViewBitmap(
                 R.id.img_esfera,
                 EsferaCanvas.rndEsf(est_pan, dim_bmp, ver_dat, dib_agu = false)
             )
-            rmt_vw.setViewVisibility(R.id.lyt_utc_int, if (ver_dat) View.VISIBLE else View.GONE)
+            rmt_vw.setViewVisibility(R.id.lyt_utc_int, View.VISIBLE)
             rmt_vw.setDisplayedChild(R.id.flp_f4_seg, est_pan.f4_seg.coerceIn(0, 22))
 
             val int_act = Intent(sys_ctx, ObservatorioActivity::class.java).apply {
