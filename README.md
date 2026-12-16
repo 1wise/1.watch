@@ -61,13 +61,13 @@ Follows **1wise** open-source conventions (US English comments/frontend, abbrevi
 
 
 <!-- PANIPSYS_BIO_MET_START -->
-## Visual Cardiac Biofeedback (Wear OS) & Metronome (Mobile / Tablet)
+## Visual Cardiac Biofeedback (Wear OS) & Dual-Timebase Metronome (Mobile / Tablet)
 
 - **Wear OS (Watch) — Visual Cardiac Biofeedback:** The orbital indicator dot on the 23-section ring syncs in real time with the watch's heart-rate sensor (BPM), providing immediate visual pulse biofeedback integrated into the dial.
-- **Mobile & Tablet — Visual Metronome:** The mobile and tablet editions replace the wrist biometric input with a configurable visual metronome (adjustable BPM and accent pulse in settings) stepping across the 23 orbital sections for cadence, paced breathing, or rhythm practice.
+- **Mobile & Tablet — Lossless Dual-Timebase Metronome:** Replaces wrist biometric input with a drift-free metronome supporting **Classic time** (frequency in Hz with 3 decimals, `0.001`–`20.000 Hz`) and **PanIpSys fractal time** (`16 / 23 [pseudo-sec] / 16 / 23` phase-locked to UTC), preserving identical tempo and beat phase when switching timebases.
 
-### Biofeedback visual cardíaco (Wear OS) y metrónomo (Móvil / Tablet)
+### Biofeedback visual cardíaco (Wear OS) y metrónomo dual sin pérdida (Móvil / Tablet)
 
 - **Wear OS (Reloj):** Incorpora un sistema de **biofeedback visual cardíaco** en tiempo real; el punto orbital sobre el anillo de 23 secciones sigue los latidos por minuto (BPM) del sensor cardíaco del reloj.
-- **Móvil y Tablet:** Incorporan un **metrónomo visual** configurable (BPM y acento ajustables desde ajustes) que recorre las 23 secciones orbitales como guía visual de cadencia y ritmo.
+- **Móvil y Tablet:** Integran un **metrónomo dual sin deriva** operable tanto en **tiempo Clásico** (hercios con 3 decimales, `0.001`–`20.000 Hz`) como en **tiempo PanIpSys** (`16 / 23 [pseudosegundo] / 16 / 23` enganchado a fase UTC), manteniendo el valor y la cadencia idénticos al alternar de sistema.
 <!-- PANIPSYS_BIO_MET_END -->
