@@ -1,0 +1,170 @@
+// =============================================================================
+// Timestamp: 2026-12-16
+// Version: 1.7.2
+// Author & Credits: https://www.alawise.es/1-s
+// Persistent layer settings and 3-layer programmable BPM metronome engine
+// (23-section blue dot, low-latency PCM AudioTrack click, and Rosary vibrator).
+// =============================================================================
+package es.panipsys.widget
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
+
+data class CfgCap(
+    var tz_off: Int = 1,
+    var cla_ana: Boolean = true,
+    var cla_dig: Boolean = true,
+    var cla_grd: Boolean = true,
+    var pan_ana: Boolean = true,
+    var pan_dig: Boolean = true,
+    var pan_grd: Boolean = true,
+    var bpm_dot: Boolean = true,
+    var bpm_snd: Boolean = false,
+    var bpm_vib: Boolean = false,
+    var bpm_met: Int = 60,
+    var cnt_ros: Int = 23,
+    var met_act: Boolean = true
+)
+
+object CfgStore {
+    private const val PREF_NOM = "panipsys_v172_cfg"
+
+    fun carCfg(ctx: Context): CfgCap {
+        val prf = ctx.getSharedPreferences(PREF_NOM, Context.MODE_PRIVATE)
+        return CfgCap(
+            tz_off = prf.getInt("tz_off", 1),
+            cla_ana = prf.getBoolean("cla_ana", true),
+            cla_dig = prf.getBoolean("cla_dig", true),
+            cla_grd = prf.getBoolean("cla_grd", true),
+            pan_ana = prf.getBoolean("pan_ana", true),
+            pan_dig = prf.getBoolean("pan_dig", true),
+            pan_grd = prf.getBoolean("pan_grd", true),
+            bpm_dot = prf.getBoolean("bpm_dot", true),
+            bpm_snd = prf.getBoolean("bpm_snd", false),
+            bpm_vib = prf.getBoolean("bpm_vib", false),
+            bpm_met = prf.getInt("bpm_met", 60).coerceIn(20, 300),
+            cnt_ros = prf.getInt("cnt_ros", 23).coerceIn(0, 999),
+            met_act = prf.getBoolean("met_act", true)
+        )
+    }
+
+    fun grdCfg(ctx: Context, cfg: CfgCap) {
+        ctx.getSharedPreferences(PREF_NOM, Context.MODE_PRIVATE).edit()
+            .putInt("tz_off", cfg.tz_off)
+            .putBoolean("cla_ana", cfg.cla_ana)
+            .putBoolean("cla_dig", cfg.cla_dig)
+            .putBoolean("cla_grd", cfg.cla_grd)
+            .putBoolean("pan_ana", cfg.pan_ana)
+            .putBoolean("pan_dig", cfg.pan_dig)
+            .putBoolean("pan_grd", cfg.pan_grd)
+            .putBoolean("bpm_dot", cfg.bpm_dot)
+            .putBoolean("bpm_snd", cfg.bpm_snd)
+            .putBoolean("bpm_vib", cfg.bpm_vib)
+            .putInt("bpm_met", cfg.bpm_met.coerceIn(20, 300))
+            .putInt("cnt_ros", cfg.cnt_ros.coerceIn(0, 999))
+            .putBoolean("met_act", cfg.met_act)
+            .apply()
+    }
+}
+
+class MetronomoEng(ctx: Context) {
+    private val sys_vib: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+
+    private val pcm_nor: ShortArray = genClk(880.0, 0.025, 0.45)
+    private val pcm_acc: ShortArray = genClk(1560.0, 0.045, 0.85)
+
+    var idx_sec: Int = 0
+        private set
+    var idx_pul: Long = 0L
+        private set
+    var flg_acc: Boolean = false
+        private set
+    var chr_ult: Long = 0L
+        private set
+
+    // Synthesizes a crisp decaying sine click so we never depend on external MP3s
+    private fun genClk(frq_hz: Double, dur_seg: Double, amp: Double): ShortArray {
+        val sr = 22050
+        val len = (sr * dur_seg).toInt()
+        val buf = ShortArray(len)
+        for (i in 0 until len) {
+            val t = i.toDouble() / sr
+            val env = exp(-t * 90.0)
+            buf[i] = (sin(2.0 * PI * frq_hz * t) * env * amp * Short.MAX_VALUE).toInt().toShort()
+        }
+        return buf
+    }
+
+    fun dspPul(cfg: CfgCap, chr_aho: Long) {
+        idx_pul++
+        idx_sec = ((idx_sec + 1) % 23)
+        flg_acc = (cfg.cnt_ros > 0) && ((idx_pul % cfg.cnt_ros.toLong()) == 0L)
+        chr_ult = chr_aho
+
+        if (cfg.bpm_snd) {
+            tocPcm(if (flg_acc) pcm_acc else pcm_nor)
+        }
+        if (cfg.bpm_vib) {
+            vibPul(flg_acc)
+        }
+    }
+
+    private fun tocPcm(buf: ShortArray) {
+        Thread {
+            try {
+                val trk = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(22050)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(buf.size * 2)
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
+                trk.write(buf, 0, buf.size)
+                trk.play()
+                Thread.sleep(70)
+                trk.release()
+            } catch (_: Exception) {
+                // Keep UI loop resilient if audio focus is temporarily unavailable
+            }
+        }.start()
+    }
+
+    private fun vibPul(acc: Boolean) {
+        val vib = sys_vib ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val dur = if (acc) 75L else 24L
+                val amp = if (acc) 255 else 110
+                vib.vibrate(VibrationEffect.createOneShot(dur, amp))
+            } else {
+                @Suppress("DEPRECATION")
+                vib.vibrate(if (acc) 75L else 24L)
+            }
+        } catch (_: Exception) {
+        }
+    }
+}
