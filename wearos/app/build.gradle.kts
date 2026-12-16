@@ -26,8 +26,8 @@ android {
         applicationId = "es.panipsys.watchface"
         minSdk = 33
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.5.5"
+        versionCode = 27
+        versionName = "1.7.2"
     }
 
     signingConfigs {

@@ -12,12 +12,45 @@
       continuous heart-rate beacon phase, and honest UTC device-clock label
 -->
 <WatchFace width="450" height="450" clipShape="CIRCLE">
-
   <UserConfigurations>
-    <ListConfiguration id="cfg_mod_esf" displayName="Modo time.1-s.es" defaultValue="0">
-      <ListOption id="0" displayName="Ambos (UTC + PanIpSys)" />
-      <ListOption id="1" displayName="Analógico UTC + Skyplot" />
-      <ListOption id="2" displayName="Digital UTC + PanIpSys" />
+    <ListConfiguration id="cfg_tz_off" displayName="@string/cfg_tz_tit" defaultValue="1">
+      <ListOption id="0" displayName="@string/cfg_tz_0" />
+      <ListOption id="1" displayName="@string/cfg_tz_1" />
+      <ListOption id="2" displayName="@string/cfg_tz_2" />
+      <ListOption id="-5" displayName="@string/cfg_tz_m5" />
+      <ListOption id="-8" displayName="@string/cfg_tz_m8" />
+    </ListConfiguration>
+    <ListConfiguration id="cfg_cla_ana" displayName="@string/cfg_cla_ana_tit" defaultValue="1">
+      <ListOption id="1" displayName="@string/cfg_opt_on" />
+      <ListOption id="0" displayName="@string/cfg_opt_off" />
+    </ListConfiguration>
+    <ListConfiguration id="cfg_cla_dig" displayName="@string/cfg_cla_dig_tit" defaultValue="1">
+      <ListOption id="1" displayName="@string/cfg_opt_on" />
+      <ListOption id="0" displayName="@string/cfg_opt_off" />
+    </ListConfiguration>
+    <ListConfiguration id="cfg_cla_grd" displayName="@string/cfg_cla_grd_tit" defaultValue="1">
+      <ListOption id="1" displayName="@string/cfg_opt_on" />
+      <ListOption id="0" displayName="@string/cfg_opt_off" />
+    </ListConfiguration>
+    <ListConfiguration id="cfg_pan_ana" displayName="@string/cfg_pan_ana_tit" defaultValue="1">
+      <ListOption id="1" displayName="@string/cfg_opt_on" />
+      <ListOption id="0" displayName="@string/cfg_opt_off" />
+    </ListConfiguration>
+    <ListConfiguration id="cfg_pan_dig" displayName="@string/cfg_pan_dig_tit" defaultValue="1">
+      <ListOption id="1" displayName="@string/cfg_opt_on" />
+      <ListOption id="0" displayName="@string/cfg_opt_off" />
+    </ListConfiguration>
+    <ListConfiguration id="cfg_pan_grd" displayName="@string/cfg_pan_grd_tit" defaultValue="1">
+      <ListOption id="1" displayName="@string/cfg_opt_on" />
+      <ListOption id="0" displayName="@string/cfg_opt_off" />
+    </ListConfiguration>
+    <ListConfiguration id="cfg_bpm_dot" displayName="@string/cfg_bpm_dot_tit" defaultValue="1">
+      <ListOption id="1" displayName="@string/cfg_opt_on" />
+      <ListOption id="0" displayName="@string/cfg_opt_off" />
+    </ListConfiguration>
+    <ListConfiguration id="cfg_bpm_dig" displayName="@string/cfg_bpm_dig_tit" defaultValue="1">
+      <ListOption id="1" displayName="@string/cfg_opt_on" />
+      <ListOption id="0" displayName="@string/cfg_opt_off" />
     </ListConfiguration>
   </UserConfigurations>
 
@@ -30,7 +63,7 @@
 
     <!-- 2. GNSS polar skyplot complication slot (WFF v2 compliant DefaultProviderPolicy) -->
     <ComplicationSlot slotId="10" x="0" y="0" width="450" height="450"
-                      supportedTypes="PHOTO_IMAGE EMPTY" isCustomizable="true">
+                      supportedTypes="PHOTO_IMAGE EMPTY" isCustomizable="false">
       <DefaultProviderPolicy defaultSystemProvider="EMPTY"
                              defaultSystemProviderType="EMPTY" />
       <Complication type="PHOTO_IMAGE">
@@ -41,6 +74,37 @@
         </PartImage>
       </Complication>
     </ComplicationSlot>
+
+    <!-- 2B. Classic 12-Hour Outer Tick Grid (controlled by cfg_cla_grd) -->
+    <PartDraw x="0" y="0" width="450" height="450">
+      <Variant mode="AMBIENT" target="alpha" value="60" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_grd] == &quot;1&quot; ? 190 : 0" />
+      <Line startX="225" startY="4" endX="225" endY="16"><Stroke color="#EEF2F1" thickness="2.4" cap="ROUND" /></Line>
+      <Line startX="446" startY="225" endX="434" endY="225"><Stroke color="#EEF2F1" thickness="2.4" cap="ROUND" /></Line>
+      <Line startX="225" startY="446" endX="225" endY="434"><Stroke color="#EEF2F1" thickness="2.4" cap="ROUND" /></Line>
+      <Line startX="4" startY="225" endX="16" endY="225"><Stroke color="#EEF2F1" thickness="2.4" cap="ROUND" /></Line>
+      <Line startX="335" startY="34" endX="329" endY="44"><Stroke color="#A6AFB0" thickness="1.6" cap="ROUND" /></Line>
+      <Line startX="416" startY="115" endX="406" endY="121"><Stroke color="#A6AFB0" thickness="1.6" cap="ROUND" /></Line>
+      <Line startX="416" startY="335" endX="406" endY="329"><Stroke color="#A6AFB0" thickness="1.6" cap="ROUND" /></Line>
+      <Line startX="335" startY="416" endX="329" endY="406"><Stroke color="#A6AFB0" thickness="1.6" cap="ROUND" /></Line>
+      <Line startX="115" startY="416" endX="121" endY="406"><Stroke color="#A6AFB0" thickness="1.6" cap="ROUND" /></Line>
+      <Line startX="34" startY="335" endX="44" endY="329"><Stroke color="#A6AFB0" thickness="1.6" cap="ROUND" /></Line>
+      <Line startX="34" startY="115" endX="44" endY="121"><Stroke color="#A6AFB0" thickness="1.6" cap="ROUND" /></Line>
+      <Line startX="115" startY="34" endX="121" endY="44"><Stroke color="#A6AFB0" thickness="1.6" cap="ROUND" /></Line>
+    </PartDraw>
+
+    <!-- 12 o'clock Gemini Button Visual (y=18..62, clears first orbit at y=67) -->
+    <PartDraw x="203" y="22" width="44" height="44">
+      <Variant mode="AMBIENT" target="alpha" value="40" />
+      <Ellipse x="2" y="2" width="40" height="40">
+        <Fill color="#880D1519" />
+        <Stroke color="#7252DE" thickness="1.8" />
+      </Ellipse>
+      <Line startX="22" startY="10" endX="22" endY="34"><Stroke color="#38BDF8" thickness="2.2" cap="ROUND" /></Line>
+      <Line startX="10" startY="22" endX="34" endY="22"><Stroke color="#C79CFF" thickness="2.2" cap="ROUND" /></Line>
+      <Line startX="16" startY="16" endX="28" endY="28"><Stroke color="#EEF2F1" thickness="1.2" cap="ROUND" /></Line>
+      <Line startX="28" startY="16" endX="16" endY="28"><Stroke color="#EEF2F1" thickness="1.2" cap="ROUND" /></Line>
+    </PartDraw>
 
     <!-- 3A. Hollow 5-Point Pentagram (☆): Civil PanIpSys Day (23 marks) + Year (4 colors x 4 orbits) -->
     <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
@@ -53,7 +117,7 @@
         <Transform target="y"
                    value="65 + floor((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 16.0) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 4.0) == 0 ? 230 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 4.0) == 0 ? 230 : 0)" />
         <Line startX="10.0" startY="1.5" endX="12.1" endY="7.1"><Stroke color="#38BDF8" thickness="1.6" cap="ROUND" /></Line>
         <Line startX="12.1" startY="7.1" endX="18.1" endY="7.4"><Stroke color="#38BDF8" thickness="1.6" cap="ROUND" /></Line>
         <Line startX="18.1" startY="7.4" endX="13.4" endY="11.1"><Stroke color="#38BDF8" thickness="1.6" cap="ROUND" /></Line>
@@ -70,7 +134,7 @@
         <Transform target="y"
                    value="65 + floor((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 16.0) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 4.0) == 1 ? 230 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 4.0) == 1 ? 230 : 0)" />
         <Line startX="10.0" startY="1.5" endX="12.1" endY="7.1"><Stroke color="#61F587" thickness="1.6" cap="ROUND" /></Line>
         <Line startX="12.1" startY="7.1" endX="18.1" endY="7.4"><Stroke color="#61F587" thickness="1.6" cap="ROUND" /></Line>
         <Line startX="18.1" startY="7.4" endX="13.4" endY="11.1"><Stroke color="#61F587" thickness="1.6" cap="ROUND" /></Line>
@@ -87,7 +151,7 @@
         <Transform target="y"
                    value="65 + floor((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 16.0) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 4.0) == 2 ? 230 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 4.0) == 2 ? 230 : 0)" />
         <Line startX="10.0" startY="1.5" endX="12.1" endY="7.1"><Stroke color="#FFC45B" thickness="1.6" cap="ROUND" /></Line>
         <Line startX="12.1" startY="7.1" endX="18.1" endY="7.4"><Stroke color="#FFC45B" thickness="1.6" cap="ROUND" /></Line>
         <Line startX="18.1" startY="7.4" endX="13.4" endY="11.1"><Stroke color="#FFC45B" thickness="1.6" cap="ROUND" /></Line>
@@ -104,7 +168,7 @@
         <Transform target="y"
                    value="65 + floor((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 16.0) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 4.0) == 3 ? 230 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((((floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) / 1461.0) * 4.0) + (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) >= 1095.0 ? 3.0 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 46751.0) % 1461.0) / 365.0))) % 4.0) == 3 ? 230 : 0)" />
         <Line startX="10.0" startY="1.5" endX="12.1" endY="7.1"><Stroke color="#FF627A" thickness="1.6" cap="ROUND" /></Line>
         <Line startX="12.1" startY="7.1" endX="18.1" endY="7.4"><Stroke color="#FF627A" thickness="1.6" cap="ROUND" /></Line>
         <Line startX="18.1" startY="7.4" endX="13.4" endY="11.1"><Stroke color="#FF627A" thickness="1.6" cap="ROUND" /></Line>
@@ -118,38 +182,38 @@
       </PartDraw>
     </Group>
 
-    <!-- 3B. Hollow Square (□): Intraday Pseudo-hour (16 marks, 5400s) + Subsection (23 steps, 234.7826s) -->
+    <!-- 3B. Hollow Square (□): Intraday Pseudo-hour (16 marks, 4 colors x 4 orbits) -->
     <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
       <Variant mode="AMBIENT" target="alpha" value="40" />
       <Transform target="angle"
-                 value="floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) * 22.5" />
+                 value="floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) * (360.0 / 23.0)" />
 
       <PartDraw x="217" y="67" width="16" height="16">
         <Transform target="y"
-                   value="67 + floor((floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) % 16.0) / 4.0) * 24" />
+                   value="67 + floor(floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) % 4.0) == 0 ? 230 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) % 4.0) == 0 ? 230 : 0)" />
         <Rectangle x="2" y="2" width="12" height="12"><Stroke color="#38BDF8" thickness="1.7" /></Rectangle>
       </PartDraw>
       <PartDraw x="217" y="67" width="16" height="16">
         <Transform target="y"
-                   value="67 + floor((floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) % 16.0) / 4.0) * 24" />
+                   value="67 + floor(floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) % 4.0) == 1 ? 230 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) % 4.0) == 1 ? 230 : 0)" />
         <Rectangle x="2" y="2" width="12" height="12"><Stroke color="#61F587" thickness="1.7" /></Rectangle>
       </PartDraw>
       <PartDraw x="217" y="67" width="16" height="16">
         <Transform target="y"
-                   value="67 + floor((floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) % 16.0) / 4.0) * 24" />
+                   value="67 + floor(floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) % 4.0) == 2 ? 230 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) % 4.0) == 2 ? 230 : 0)" />
         <Rectangle x="2" y="2" width="12" height="12"><Stroke color="#FFC45B" thickness="1.7" /></Rectangle>
       </PartDraw>
       <PartDraw x="217" y="67" width="16" height="16">
         <Transform target="y"
-                   value="67 + floor((floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) % 16.0) / 4.0) * 24" />
+                   value="67 + floor(floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0)) % 4.0) == 3 ? 230 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0) % 4.0) == 3 ? 230 : 0)" />
         <Rectangle x="2" y="2" width="12" height="12"><Stroke color="#FF627A" thickness="1.7" /></Rectangle>
       </PartDraw>
     </Group>
@@ -158,14 +222,14 @@
     <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Transform target="angle"
-                 value="(((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? (floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) - 69 : (floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) % 23)) * (360.0 / 23.0)" />
+                 value="(((floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? (floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) - 69 : (floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) % 23)) * (360.0 / 23.0)" />
 
       <!-- Pseudo-minute Color 0: Blue (#38BDF8) -->
       <PartDraw x="216" y="66" width="18" height="18">
         <Transform target="y"
                    value="66 + floor(((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) % 4.0) == 0 ? 235 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) % 4.0) == 0 ? 235 : 0)" />
         <Line startX="9.0" startY="1.5" endX="15.5" endY="13.0"><Stroke color="#38BDF8" thickness="1.8" cap="ROUND" /></Line>
         <Line startX="15.5" startY="13.0" endX="2.5" endY="13.0"><Stroke color="#38BDF8" thickness="1.8" cap="ROUND" /></Line>
         <Line startX="2.5" startY="13.0" endX="9.0" endY="1.5"><Stroke color="#38BDF8" thickness="1.8" cap="ROUND" /></Line>
@@ -175,7 +239,7 @@
         <Transform target="y"
                    value="66 + floor(((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) % 4.0) == 1 ? 235 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) % 4.0) == 1 ? 235 : 0)" />
         <Line startX="9.0" startY="1.5" endX="15.5" endY="13.0"><Stroke color="#61F587" thickness="1.8" cap="ROUND" /></Line>
         <Line startX="15.5" startY="13.0" endX="2.5" endY="13.0"><Stroke color="#61F587" thickness="1.8" cap="ROUND" /></Line>
         <Line startX="2.5" startY="13.0" endX="9.0" endY="1.5"><Stroke color="#61F587" thickness="1.8" cap="ROUND" /></Line>
@@ -185,7 +249,7 @@
         <Transform target="y"
                    value="66 + floor(((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) % 4.0) == 2 ? 235 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) % 4.0) == 2 ? 235 : 0)" />
         <Line startX="9.0" startY="1.5" endX="15.5" endY="13.0"><Stroke color="#FFC45B" thickness="1.8" cap="ROUND" /></Line>
         <Line startX="15.5" startY="13.0" endX="2.5" endY="13.0"><Stroke color="#FFC45B" thickness="1.8" cap="ROUND" /></Line>
         <Line startX="2.5" startY="13.0" endX="9.0" endY="1.5"><Stroke color="#FFC45B" thickness="1.8" cap="ROUND" /></Line>
@@ -195,7 +259,7 @@
         <Transform target="y"
                    value="66 + floor(((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) / 4.0) * 24" />
         <Transform target="alpha"
-                   value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : ((((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) % 4.0) == 3 ? 235 : 0)" />
+                   value="[CONFIGURATION.cfg_pan_ana] == &quot;0&quot; ? 0 : ((((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23))) % 4.0) == 3 ? 235 : 0)" />
         <Line startX="9.0" startY="1.5" endX="15.5" endY="13.0"><Stroke color="#FF627A" thickness="1.8" cap="ROUND" /></Line>
         <Line startX="15.5" startY="13.0" endX="2.5" endY="13.0"><Stroke color="#FF627A" thickness="1.8" cap="ROUND" /></Line>
         <Line startX="2.5" startY="13.0" endX="9.0" endY="1.5"><Stroke color="#FF627A" thickness="1.8" cap="ROUND" /></Line>
@@ -218,77 +282,159 @@
       </PartDraw>
     </Group>
 
-    <!-- 5. Clock header labels ("UTC / COORDINATED UNIVERSAL TIME") -->
-    <PartText x="125" y="108" width="200" height="24">
-      <Variant mode="AMBIENT" target="alpha" value="120" />
-      <Text align="CENTER">
-        <Font family="SYNC_TO_DEVICE" size="17" color="#EEF2F1">UTC</Font>
-      </Text>
-    </PartText>
-    <PartText x="95" y="129" width="260" height="16">
-      <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Text align="CENTER">
-        <Font family="SYNC_TO_DEVICE" size="8" color="#A6AFB0">COORDINATED UNIVERSAL TIME</Font>
-      </Text>
-    </PartText>
-
-    <!-- 6A. Compact UTC digital readout in Mode "0" (Ambos: Analog + Digital + PanIpSys) -->
-    <PartText x="105" y="149" width="240" height="26">
-      <Variant mode="AMBIENT" target="alpha" value="140" />
-      <Transform target="alpha" value="[CONFIGURATION.cfg_mod_esf] == &quot;0&quot; ? 235 : 0" />
-      <Text align="CENTER">
-        <Font family="SYNC_TO_DEVICE" size="18" color="#EEF2F1">
-          <Template>%02d:%02d:%02d UTC
-            <Parameter expression="floor(([UTC_TIMESTAMP] % 86400000.0) / 3600000.0)" />
-            <Parameter expression="floor(([UTC_TIMESTAMP] % 3600000.0) / 60000.0)" />
-            <Parameter expression="floor(([UTC_TIMESTAMP] % 60000.0) / 1000.0)" />
-          </Template>
-        </Font>
-      </Text>
-    </PartText>
-
-    <!-- 6B. Large UTC digital readout in Mode "2" (Digital UTC + PanIpSys) -->
-    <PartText x="65" y="190" width="320" height="54">
-      <Variant mode="AMBIENT" target="alpha" value="140" />
-      <Transform target="alpha" value="[CONFIGURATION.cfg_mod_esf] == &quot;2&quot; ? 255 : 0" />
+    <!-- 6C. Vertical Clocks (+50%), Inner Vertical Dates, and Center BPM -->
+    <!-- Left Column: Classic Clock (TZ-aware HH / MM / SS at size 42) -->
+    <PartText x="26" y="144" width="100" height="54">
+      <Variant mode="AMBIENT" target="alpha" value="170" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_dig] == &quot;1&quot; ? 255 : 0" />
       <Text align="CENTER">
         <Font family="SYNC_TO_DEVICE" size="42" color="#EEF2F1">
-          <Template>%02d:%02d:%02d
-            <Parameter expression="floor(([UTC_TIMESTAMP] % 86400000.0) / 3600000.0)" />
-            <Parameter expression="floor(([UTC_TIMESTAMP] % 3600000.0) / 60000.0)" />
-            <Parameter expression="floor(([UTC_TIMESTAMP] % 60000.0) / 1000.0)" />
-          </Template>
+          <Template>%02d<Parameter expression="floor(((([UTC_TIMESTAMP] + ([CONFIGURATION.cfg_tz_off] == &quot;1&quot; ? 3600000.0 : ([CONFIGURATION.cfg_tz_off] == &quot;2&quot; ? 7200000.0 : ([CONFIGURATION.cfg_tz_off] == &quot;-5&quot; ? -18000000.0 : ([CONFIGURATION.cfg_tz_off] == &quot;-8&quot; ? -28800000.0 : 0.0))))) % 86400000.0) + 86400000.0) % 86400000.0 / 3600000.0)" /></Template>
         </Font>
       </Text>
     </PartText>
-
-    <!-- 7. Honest device-clock label & exact PanIpSys civil + intraday readout -->
-    <PartText x="95" y="300" width="260" height="16">
+    <PartText x="26" y="198" width="100" height="54">
+      <Variant mode="AMBIENT" target="alpha" value="170" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_dig] == &quot;1&quot; ? 255 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="42" color="#EEF2F1">
+          <Template>%02d<Parameter expression="floor(([UTC_TIMESTAMP] % 3600000.0) / 60000.0)" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="26" y="252" width="100" height="54">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Transform target="alpha" value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : 210" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_dig] == &quot;1&quot; ? 240 : 0" />
       <Text align="CENTER">
-        <Font family="SYNC_TO_DEVICE" size="8" color="#AEB8B9">PANIPSYS · UTC RELOJ DEL DISPOSITIVO</Font>
-      </Text>
-    </PartText>
-
-    <PartText x="55" y="316" width="340" height="26">
-      <Variant mode="AMBIENT" target="alpha" value="110" />
-      <Transform target="alpha" value="[CONFIGURATION.cfg_mod_esf] == &quot;1&quot; ? 0 : 240" />
-      <Text align="CENTER">
-        <Font family="SYNC_TO_DEVICE" size="12" color="#C79CFF">
-          <Template>A%02d %02d/%02d %02d:%02d:%02d:%02d
-            <Parameter expression="(floor(floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) / 1461) * 4 + ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? 3 : floor((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) / 365)) + 1)" />
-            <Parameter expression="((((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) >= 273 ? 3 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) / 91)) * 4 + ((((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) >= 273 ? ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) - 273 : ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) % 91) >= 69 ? 3 : floor((((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) >= 273 ? ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) - 273 : ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) % 91) / 23)) + 1)" />
-            <Parameter expression="((((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) >= 273 ? ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) - 273 : ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) % 91) >= 69 ? (((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) >= 273 ? ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) - 273 : ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) % 91) - 69 + 1 : ((((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) >= 273 ? ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) - 273 : ((floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) >= 1095 ? (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) - 1095 : (floor(([UTC_TIMESTAMP] - 1592784000000) / 86400000) % 1461) % 365) % 91) % 23) + 1)" />
-            <Parameter expression="floor(([UTC_TIMESTAMP] % 86400000) / 5400000.0)" />
-            <Parameter expression="floor((([UTC_TIMESTAMP] % 86400000) % 5400000.0) / (5400000.0 / 23.0))" />
-            <Parameter expression="((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? 3 : floor(floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91)) * 4 + ((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? 3 : floor((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) / 23)))" />
-            <Parameter expression="((floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) >= 69 ? (floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) - 69 : (floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273 ? floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273 : floor(((([UTC_TIMESTAMP] % 86400000) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91) % 23)" />
-          </Template>
+        <Font family="SYNC_TO_DEVICE" size="42" color="#61F587">
+          <Template>%02d<Parameter expression="floor(([UTC_TIMESTAMP] % 60000.0) / 1000.0)" /></Template>
         </Font>
       </Text>
     </PartText>
 
+    <!-- Left Inner Vertical Date (YY / MM / DD) -->
+    <PartText x="128" y="168" width="40" height="26">
+      <Variant mode="AMBIENT" target="alpha" value="120" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_dig] == &quot;1&quot; ? 210 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="16" color="#A6AFB0">
+          <Template>%02d<Parameter expression="[YEAR] % 100" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="128" y="198" width="40" height="26">
+      <Variant mode="AMBIENT" target="alpha" value="120" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_dig] == &quot;1&quot; ? 210 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="16" color="#A6AFB0">
+          <Template>%02d<Parameter expression="[MONTH]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="128" y="228" width="40" height="26">
+      <Variant mode="AMBIENT" target="alpha" value="120" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_dig] == &quot;1&quot; ? 210 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="16" color="#38BDF8">
+          <Template>%02d<Parameter expression="[DAY]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+
+    <!-- Right Inner Vertical Date: PanIpSys Civil (Axx / MM / DD) -->
+    <PartText x="282" y="168" width="44" height="26">
+      <Variant mode="AMBIENT" target="alpha" value="120" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_pan_dig] == &quot;1&quot; ? 210 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="16" color="#C79CFF">
+          <Template>A%02d<Parameter expression="(floor(floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) / 1461.0) * 4 + ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? 3 : floor((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) / 365.0)) + 1)" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="282" y="198" width="44" height="26">
+      <Variant mode="AMBIENT" target="alpha" value="120" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_pan_dig] == &quot;1&quot; ? 210 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="16" color="#C79CFF">
+          <Template>%02d<Parameter expression="((((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) >= 273.0 ? 3 : floor(((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) / 91.0)) * 4 + ((((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) >= 273.0 ? ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) - 273.0 : ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) % 91.0) >= 69.0 ? 3 : floor((((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) >= 273.0 ? ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) - 273.0 : ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) % 91.0) / 23.0)) + 1)" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="282" y="228" width="44" height="26">
+      <Variant mode="AMBIENT" target="alpha" value="120" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_pan_dig] == &quot;1&quot; ? 210 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="16" color="#FFC45B">
+          <Template>%02d<Parameter expression="((((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) >= 273.0 ? ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) - 273.0 : ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) % 91.0) >= 69.0 ? (((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) >= 273.0 ? ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) - 273.0 : ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) % 91.0) - 69.0 + 1 : ((((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) >= 273.0 ? ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) - 273.0 : ((floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) >= 1095.0 ? (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) - 1095.0 : (floor(([UTC_TIMESTAMP] - 1592784000000.0) / 86400000.0) % 1461.0) % 365.0) % 91.0) % 23.0) + 1)" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+
+    <!-- Right Column: PanIpSys 16/23 (f1 / f2 / f3 / f4 at size 36) -->
+    <PartText x="326" y="133" width="98" height="46">
+      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_pan_dig] == &quot;1&quot; ? 255 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="36" color="#C79CFF">
+          <Template>%02d<Parameter expression="floor((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) / 5400000.0)" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="326" y="179" width="98" height="46">
+      <Variant mode="AMBIENT" target="alpha" value="160" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_pan_dig] == &quot;1&quot; ? 255 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="36" color="#C79CFF">
+          <Template>%02d<Parameter expression="floor(((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % 5400000.0) / (5400000.0 / 23.0))" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="326" y="225" width="98" height="46">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_pan_dig] == &quot;1&quot; ? 245 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="36" color="#D8B4FE">
+          <Template>%02d<Parameter expression="((floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273.0 ? 3 : floor(floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) / 91.0)) * 4 + ((floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273.0 ? floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273.0 : floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91.0) >= 69.0 ? 3 : floor((floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273.0 ? floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273.0 : floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91.0) / 23.0)))" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <PartText x="326" y="271" width="98" height="46">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_pan_dig] == &quot;1&quot; ? 240 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="36" color="#61F587">
+          <Template>%02d<Parameter expression="((floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273.0 ? floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273.0 : floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91.0) >= 69.0 ? (floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273.0 ? floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273.0 : floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91.0) - 69.0 : (floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) >= 273.0 ? floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) - 273.0 : floor((((([UTC_TIMESTAMP] - 1592784000000.0) % 86400000.0) % (5400000.0 / 23.0)) / (5400000.0 / 23.0)) * 365.0) % 91.0) % 23.0)" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+
+    <!-- Heart Rate Indicator Dot under the rainbow star (controlled by cfg_bpm_dot) -->
+    <PartDraw x="219" y="280" width="12" height="12">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_bpm_dot] == &quot;1&quot; ? ([HEART_RATE] > 0 ? 240 : 90) : 0" />
+      <Ellipse x="1" y="1" width="10" height="10">
+        <Fill color="#FF627A" />
+      </Ellipse>
+    </PartDraw>
+
+    <!-- Heart Rate (BPM) under the center rainbow star -->
+    <PartText x="180" y="294" width="90" height="28">
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Transform target="alpha" value="[CONFIGURATION.cfg_bpm_dig] == &quot;1&quot; ? 235 : 0" />
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="18" color="#FF627A">
+          <Template>♥ %d<Parameter expression="[HEART_RATE]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <!-- END 6C -->
+
+    <Group x="0" y="0" width="450" height="450">
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_ana] == &quot;1&quot; ? 255 : 0" />
+    <Group x="0" y="0" width="450" height="450">
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_ana] == &quot;1&quot; ? 255 : 0" />
+    <Group x="0" y="0" width="450" height="450">
+      <Transform target="alpha" value="[CONFIGURATION.cfg_cla_ana] == &quot;1&quot; ? 255 : 0" />
     <!-- 8. Pure UTC Analog Hands driven directly by [UTC_TIMESTAMP] (discrete 60-step second hand) -->
     <Group x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
       <Transform target="angle"
@@ -334,5 +480,42 @@
         <Stroke color="#172025" thickness="4" />
       </Ellipse>
     </PartDraw>
+  
+    </Group>
+
+    </Group>
+
+    </Group>
+
+    <!-- Topmost Tappable Gemini ComplicationSlot at 6 o'clock (64x64 hit target) -->
+  
+    <!-- Topmost Tappable Gemini ComplicationSlot at 6 o'clock (64x64 hit target) -->
+    <ComplicationSlot x="197" y="18" width="56" height="56" slotId="20"
+                      name="Gemini" displayName="Gemini"
+                      supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE SMALL_IMAGE EMPTY"
+                      isCustomizable="true">
+      <BoundingOval x="0" y="0" width="56" height="56" />
+      <DefaultProviderPolicy defaultSystemProvider="EMPTY"
+                             defaultSystemProviderType="EMPTY" />
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartImage x="16" y="16" width="32" height="32">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="16" y="16" width="32" height="32">
+          <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartText x="8" y="22" width="48" height="20">
+          <Text align="CENTER">
+            <Font family="SYNC_TO_DEVICE" size="11" color="#EEF2F1"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font>
+          </Text>
+        </PartText>
+      </Complication>
+    </ComplicationSlot>
   </Scene>
 </WatchFace>

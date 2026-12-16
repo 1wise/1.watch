@@ -8,4 +8,25 @@
 <resources>
     <string name="app_name">1 Watch</string>
     <string name="watch_face_name">1 Watch</string>
+    <string name="cfg_tz_tit">Time Zone</string>
+    <string name="cfg_tz_0">UTC +0</string>
+    <string name="cfg_tz_1">UTC +1 (CET)</string>
+    <string name="cfg_tz_2">UTC +2 (CEST)</string>
+    <string name="cfg_tz_m5">UTC -5 (EST)</string>
+    <string name="cfg_tz_m8">UTC -8 (PST)</string>
+    <string name="cfg_dig_tit">Digital &amp; Dates</string>
+    <string name="cfg_pan_tit">PanIpSys Glyphs</string>
+    <string name="cfg_man_tit">Analog Hands</string>
+    <string name="cfg_bpm_tit">Heart Rate (BPM)</string>
+    <string name="cfg_gem_tit">Gemini Button</string>
+    <string name="cfg_opt_on">Show</string>
+    <string name="cfg_opt_off">Hide</string>
+    <string name="cfg_cla_ana_tit">Classic Analog</string>
+    <string name="cfg_cla_dig_tit">Classic Digital</string>
+    <string name="cfg_cla_grd_tit">Classic Grid</string>
+    <string name="cfg_pan_ana_tit">PanIpSys Analog</string>
+    <string name="cfg_pan_dig_tit">PanIpSys Digital</string>
+    <string name="cfg_pan_grd_tit">PanIpSys Grid</string>
+    <string name="cfg_bpm_dot_tit">BPM Dot</string>
+    <string name="cfg_bpm_dig_tit">BPM Digital</string>
 </resources>
