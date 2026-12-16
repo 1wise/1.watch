@@ -70,7 +70,7 @@ class ObservatorioActivity : Activity() {
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.END
-        ).apply { setMargins(0, 36, 24, 0) }
+        ).apply { setMargins(0, 96, 24, 0) }
         root.addView(btn_cfg, lp)
 
         setContentView(root)

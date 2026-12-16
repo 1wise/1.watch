@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Timestamp: 2026-12-10
-  Version: 1.5.2
+  Timestamp: 2026-12-16
+  Version: 1.7.2
   Author & Credits: https://www.alawise.es/1-s
-  WearOS-styled circular widget with native UTC AnalogClock, UTC TextClock,
-  and 23-step ViewFlipper (644ms = 235000/365) animating the f4_seg triangle.
+  Circular transparent-exterior widget combining EsferaV172 base bitmap,
+  dynamic 4-orbit/4-color f4_seg ViewFlipper (644ms), and native AnalogClock.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/raiz_widget"
@@ -30,73 +30,36 @@
         android:background="@android:color/transparent"
         android:flipInterval="644">
 
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_00" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_01" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_02" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_03" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_04" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_05" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_06" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_07" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_08" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_09" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_10" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_11" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_12" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_13" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_14" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_15" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_16" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_17" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_18" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_19" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_20" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_21" />
-        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_22" />
+        <ImageView android:id="@+id/tri_00" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_00" />
+        <ImageView android:id="@+id/tri_01" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_01" />
+        <ImageView android:id="@+id/tri_02" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_02" />
+        <ImageView android:id="@+id/tri_03" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_03" />
+        <ImageView android:id="@+id/tri_04" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_04" />
+        <ImageView android:id="@+id/tri_05" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_05" />
+        <ImageView android:id="@+id/tri_06" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_06" />
+        <ImageView android:id="@+id/tri_07" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_07" />
+        <ImageView android:id="@+id/tri_08" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_08" />
+        <ImageView android:id="@+id/tri_09" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_09" />
+        <ImageView android:id="@+id/tri_10" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_10" />
+        <ImageView android:id="@+id/tri_11" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_11" />
+        <ImageView android:id="@+id/tri_12" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_12" />
+        <ImageView android:id="@+id/tri_13" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_13" />
+        <ImageView android:id="@+id/tri_14" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_14" />
+        <ImageView android:id="@+id/tri_15" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_15" />
+        <ImageView android:id="@+id/tri_16" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_16" />
+        <ImageView android:id="@+id/tri_17" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_17" />
+        <ImageView android:id="@+id/tri_18" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_18" />
+        <ImageView android:id="@+id/tri_19" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_19" />
+        <ImageView android:id="@+id/tri_20" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_20" />
+        <ImageView android:id="@+id/tri_21" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_21" />
+        <ImageView android:id="@+id/tri_22" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@android:color/transparent" android:scaleType="fitCenter" android:src="@drawable/ic_tri_o0_22" />
     </ViewFlipper>
-
-    <LinearLayout
-        android:id="@+id/lyt_utc_int"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@android:color/transparent"
-        android:orientation="vertical"
-        android:visibility="visible"
-        android:weightSum="100">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="29" />
-
-        <TextClock
-            android:id="@+id/txt_utc_vivo"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="16"
-            android:fontFamily="monospace"
-            android:format12Hour="HH:mm 'UTC'"
-            android:format24Hour="HH:mm 'UTC'"
-            android:gravity="center"
-            android:shadowColor="#E6060A0C"
-            android:shadowDx="0"
-            android:shadowDy="0"
-            android:shadowRadius="4"
-            android:textColor="#EEF2F1"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:timeZone="UTC" />
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="55" />
-    </LinearLayout>
 
     <AnalogClock
         android:id="@+id/clk_utc"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@android:color/transparent"
         android:dial="@drawable/ic_reloj_dial_transp"
         android:hand_hour="@drawable/ic_hand_hour"
         android:hand_minute="@drawable/ic_hand_minute"

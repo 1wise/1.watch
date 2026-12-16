@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-16 | Version: 1.7.2
+  Author & Credits: https://www.alawise.es/1-s
+  Tintable f4_seg triangle frame (orbit 3, step 22).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="450"
+    android:viewportHeight="450">
+    <path
+        android:pathData="M203.96,141.89 L211.96,157.89 L195.96,157.89 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.92"
+        android:strokeLineJoin="round" />
+</vector>

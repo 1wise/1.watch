@@ -2,16 +2,20 @@
 // Timestamp: 2026-12-16
 // Version: 1.7.2
 // Author & Credits: https://www.alawise.es/1-s
-// Full v1.7.2 vector renderer for mobile & tablet: Classic & PanIpSys grids,
-// analog glyphs (Square on f2/23 with f1 orbit/color), +50% vertical clocks,
-// inner vertical dates, and the blue BPM metronome dot stepping 23 sections.
+// Circular transparent-exterior dial renderer for PanIpSys v1.7.2 with fine
+// 16-ray radial star emblem reaching the innermost orbit (78f * esc), Classic
+// & PanIpSys grids, glyphs, vertical clocks, inner dates, and 23-section dot.
 // =============================================================================
 package es.panipsys.widget
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import java.util.Calendar
 import java.util.Locale
@@ -23,13 +27,28 @@ import kotlin.math.sin
 
 object EsferaV172 {
     private val col_orb = intArrayOf(
-        Color.parseColor("#38BDF8"), // Blue
-        Color.parseColor("#61F587"), // Green
-        Color.parseColor("#FFC45B"), // Yellow
-        Color.parseColor("#FF627A")  // Red
+        Color.parseColor("#5b57e6"), // Indigo-Blue
+        Color.parseColor("#3dbb78"), // Green
+        Color.parseColor("#eac445"), // Yellow
+        Color.parseColor("#e45c67")  // Red
     )
 
-    fun dibEsf(cnv: Canvas, chr_ts: Long, cfg: CfgCap, met: MetronomoEng) {
+    // PanIpSys 4-quarter color sequence across 16 radial rays (22.5 deg steps)
+    private val col_ray_16 = intArrayOf(
+        Color.parseColor("#5b57e6"),
+        Color.parseColor("#3dbb78"),
+        Color.parseColor("#eac445"),
+        Color.parseColor("#e45c67")
+    )
+
+    fun rndBmp(chr_ts: Long, dim_px: Int, cfg: CfgCap, met: MetronomoEng, es_wgt: Boolean = false): Bitmap {
+        val bmp = Bitmap.createBitmap(dim_px, dim_px, Bitmap.Config.ARGB_8888)
+        val cnv = Canvas(bmp)
+        dibEsf(cnv, chr_ts, cfg, met, es_wgt)
+        return bmp
+    }
+
+    fun dibEsf(cnv: Canvas, chr_ts: Long, cfg: CfgCap, met: MetronomoEng, es_wgt: Boolean = false) {
         val w = cnv.width.toFloat()
         val h = cnv.height.toFloat()
         val tam = min(w, h)
@@ -37,16 +56,45 @@ object EsferaV172 {
         val cy = h * 0.5f
         val esc = tam / 450f
 
-        cnv.drawColor(Color.parseColor("#080D11"))
+        // Keep areas outside the circular dial transparent
+        cnv.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+
+        val rad_esf = 220f * esc
+        val pnt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            shader = RadialGradient(
+                cx, cy, rad_esf,
+                intArrayOf(Color.parseColor("#0D171E"), Color.parseColor("#060A0E")),
+                floatArrayOf(0.0f, 1.0f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        cnv.drawCircle(cx, cy, rad_esf, pnt)
+        pnt.shader = null
+
+        // Clip all dial contents strictly inside the circular face
+        val pth_cir = Path().apply {
+            addCircle(cx, cy, rad_esf, Path.Direction.CW)
+        }
+        cnv.save()
+        cnv.clipPath(pth_cir)
+
+        // Subtle circular rim border
+        pnt.style = Paint.Style.STROKE
+        pnt.strokeWidth = 2.0f * esc
+        pnt.color = Color.parseColor("#283945")
+        cnv.drawCircle(cx, cy, rad_esf - 1.0f * esc, pnt)
+
         val est = PanIpSysCore.calcEst(chr_ts)
 
-        val pnt = Paint(Paint.ANTI_ALIAS_FLAG)
+        // 1. Fine 16-ray radial star reaching only up to the innermost orbit (78f * esc)
+        drwEstRad16(cnv, cx, cy, 14f * esc, 78f * esc, 1.2f * esc)
 
-        // 1. PanIpSys orbital grid (4 orbits + 23 radial ticks)
+        // 2. PanIpSys orbital grid (4 orbits + 23 radial ticks)
         if (cfg.pan_grd) {
             pnt.style = Paint.Style.STROKE
             pnt.strokeWidth = 1.2f * esc
-            pnt.color = Color.parseColor("#2A3B47")
+            pnt.color = Color.parseColor("#354B59")
             for (i in 0 until 4) {
                 val rad = (150f - i * 24f) * esc
                 cnv.drawCircle(cx, cy, rad, pnt)
@@ -63,7 +111,7 @@ object EsferaV172 {
             }
         }
 
-        // 2. Classic 12-hour outer tick grid
+        // 3. Classic 12-hour outer tick grid
         if (cfg.cla_grd) {
             pnt.style = Paint.Style.STROKE
             for (k in 0 until 12) {
@@ -71,8 +119,8 @@ object EsferaV172 {
                 val maj = (k % 3 == 0)
                 pnt.color = if (maj) Color.parseColor("#EEF2F1") else Color.parseColor("#8899A0")
                 pnt.strokeWidth = (if (maj) 2.6f else 1.6f) * esc
-                val r1 = (if (maj) 202f else 208f) * esc
-                val r2 = 218f * esc
+                val r1 = (if (maj) 196f else 202f) * esc
+                val r2 = 214f * esc
                 cnv.drawLine(
                     cx + (r1 * cos(ang)).toFloat(), cy + (r1 * sin(ang)).toFloat(),
                     cx + (r2 * cos(ang)).toFloat(), cy + (r2 * sin(ang)).toFloat(),
@@ -81,32 +129,29 @@ object EsferaV172 {
             }
         }
 
-        // 3. PanIpSys Analog Glyphs (Star=Day/Year, Square=f2/f1, Triangle=f4/f3)
+        // 4. PanIpSys Analog Glyphs (Star=Day/Year, Square=f2/f1, Triangle=f4/f3)
         if (cfg.pan_ana) {
-            // Star (day 1..23 angle, year 1..16 orbit/color)
             val yr_idx = (est.ano_act - 1) % 16
             drwGlf(cnv, cx, cy, (est.dia_act - 1) * (360.0 / 23.0), (150f - (yr_idx / 4) * 24f) * esc, col_orb[yr_idx % 4], 9f * esc, 0)
-            // Square (f2 0..22 angle, f1 0..15 orbit/color)
             drwGlf(cnv, cx, cy, est.f2_sub * (360.0 / 23.0), (150f - (est.f1_hor / 4) * 24f) * esc, col_orb[est.f1_hor % 4], 8f * esc, 1)
-            // Triangle (f4 0..22 angle, f3 0..15 orbit/color)
-            drwGlf(cnv, cx, cy, est.f4_seg * (360.0 / 23.0), (150f - (est.f3_min / 4) * 24f) * esc, col_orb[est.f3_min % 4], 8f * esc, 2)
+            if (!es_wgt) drwGlf(cnv, cx, cy, est.f4_seg * (360.0 / 23.0), (150f - (est.f3_min / 4) * 24f) * esc, col_orb[est.f3_min % 4], 8f * esc, 2)
         }
 
-        // 4. Blue BPM Metronome Dot jumping across 23 sections (glows on Rosary accent)
+        // 5. Blue BPM Metronome Dot jumping across 23 sections
         if (cfg.bpm_dot) {
             val ang = (met.idx_sec * (360.0 / 23.0) - 90.0) * PI / 180.0
-            val r_dot = 184f * esc
+            val r_dot = 180f * esc
             val dx = cx + (r_dot * cos(ang)).toFloat()
             val dy = cy + (r_dot * sin(ang)).toFloat()
             val age = (chr_ts - met.chr_ult).coerceIn(0L, 400L)
             val bst = if (met.flg_acc && age < 220L) 1.55f else 1.0f
 
             pnt.style = Paint.Style.FILL
-            pnt.color = if (met.flg_acc) Color.parseColor("#FFC45B") else Color.parseColor("#38BDF8")
+            pnt.color = if (met.flg_acc) Color.parseColor("#eac445") else Color.parseColor("#5b57e6")
             cnv.drawCircle(dx, dy, 6.5f * esc * bst, pnt)
         }
 
-        // 5. Classic Digital Column (left) + Inner Vertical Date
+        // 6. Classic Digital Column (left) + Inner Vertical Date
         val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         cal.timeInMillis = chr_ts + cfg.tz_off * 3_600_000L
         val h_tz = cal.get(Calendar.HOUR_OF_DAY)
@@ -114,43 +159,65 @@ object EsferaV172 {
         val s_tz = cal.get(Calendar.SECOND)
 
         if (cfg.cla_dig) {
-            drwTxt(cnv, String.format(Locale.US, "%02d", h_tz), cx - 148f * esc, cy - 42f * esc, 42f * esc, "#EEF2F1")
-            drwTxt(cnv, String.format(Locale.US, "%02d", m_tz), cx - 148f * esc, cy + 12f * esc, 42f * esc, "#EEF2F1")
-            drwTxt(cnv, String.format(Locale.US, "%02d", s_tz), cx - 148f * esc, cy + 66f * esc, 42f * esc, "#61F587")
+            drwTxt(cnv, String.format(Locale.US, "%02d", h_tz), cx - 144f * esc, cy - 42f * esc, 38f * esc, "#EEF2F1")
+            drwTxt(cnv, String.format(Locale.US, "%02d", m_tz), cx - 144f * esc, cy + 10f * esc, 38f * esc, "#EEF2F1")
+            drwTxt(cnv, String.format(Locale.US, "%02d", s_tz), cx - 144f * esc, cy + 62f * esc, 38f * esc, "#3dbb78")
 
-            // Inner vertical date (YY / MM / DD)
-            drwTxt(cnv, String.format(Locale.US, "%02d", cal.get(Calendar.YEAR) % 100), cx - 78f * esc, cy - 30f * esc, 16f * esc, "#A6AFB0")
-            drwTxt(cnv, String.format(Locale.US, "%02d", cal.get(Calendar.MONTH) + 1), cx - 78f * esc, cy + 0f * esc, 16f * esc, "#A6AFB0")
-            drwTxt(cnv, String.format(Locale.US, "%02d", cal.get(Calendar.DAY_OF_MONTH)), cx - 78f * esc, cy + 30f * esc, 16f * esc, "#38BDF8")
+            drwTxt(cnv, String.format(Locale.US, "%02d", cal.get(Calendar.YEAR) % 100), cx - 82f * esc, cy - 28f * esc, 15f * esc, "#A6AFB0")
+            drwTxt(cnv, String.format(Locale.US, "%02d", cal.get(Calendar.MONTH) + 1), cx - 82f * esc, cy + 0f * esc, 15f * esc, "#A6AFB0")
+            drwTxt(cnv, String.format(Locale.US, "%02d", cal.get(Calendar.DAY_OF_MONTH)), cx - 82f * esc, cy + 28f * esc, 15f * esc, "#5b57e6")
         }
 
-        // 6. PanIpSys Digital Column (right) + Inner Vertical Date
+        // 7. PanIpSys Digital Column (right) + Inner Vertical Date
         if (cfg.pan_dig) {
-            drwTxt(cnv, String.format(Locale.US, "A%02d", est.ano_act), cx + 78f * esc, cy - 30f * esc, 16f * esc, "#C79CFF")
-            drwTxt(cnv, String.format(Locale.US, "%02d", est.mes_act), cx + 78f * esc, cy + 0f * esc, 16f * esc, "#C79CFF")
-            drwTxt(cnv, String.format(Locale.US, "%02d", est.dia_act), cx + 78f * esc, cy + 30f * esc, 16f * esc, "#FFC45B")
+            drwTxt(cnv, String.format(Locale.US, "A%02d", est.ano_act), cx + 82f * esc, cy - 28f * esc, 15f * esc, "#C79CFF")
+            drwTxt(cnv, String.format(Locale.US, "%02d", est.mes_act), cx + 82f * esc, cy + 0f * esc, 15f * esc, "#C79CFF")
+            drwTxt(cnv, String.format(Locale.US, "%02d", est.dia_act), cx + 82f * esc, cy + 28f * esc, 15f * esc, "#eac445")
 
-            drwTxt(cnv, String.format(Locale.US, "%02d", est.f1_hor), cx + 148f * esc, cy - 58f * esc, 36f * esc, "#C79CFF")
-            drwTxt(cnv, String.format(Locale.US, "%02d", est.f2_sub), cx + 148f * esc, cy - 12f * esc, 36f * esc, "#C79CFF")
-            drwTxt(cnv, String.format(Locale.US, "%02d", est.f3_min), cx + 148f * esc, cy + 34f * esc, 36f * esc, "#D8B4FE")
-            drwTxt(cnv, String.format(Locale.US, "%02d", est.f4_seg), cx + 148f * esc, cy + 80f * esc, 36f * esc, "#61F587")
+            drwTxt(cnv, String.format(Locale.US, "%02d", est.f1_hor), cx + 144f * esc, cy - 58f * esc, 32f * esc, "#C79CFF")
+            drwTxt(cnv, String.format(Locale.US, "%02d", est.f2_sub), cx + 144f * esc, cy - 14f * esc, 32f * esc, "#C79CFF")
+            drwTxt(cnv, String.format(Locale.US, "%02d", est.f3_min), cx + 144f * esc, cy + 30f * esc, 32f * esc, "#D8B4FE")
+            drwTxt(cnv, String.format(Locale.US, "%02d", est.f4_seg), cx + 144f * esc, cy + 74f * esc, 32f * esc, "#3dbb78")
         }
 
-        // 7. Classic Analog Hands (TZ-aware)
-        if (cfg.cla_ana) {
+        // 8. Classic Analog Hands (TZ-aware)
+        if (cfg.cla_ana && !es_wgt) {
             val a_h = (((h_tz % 12) + m_tz / 60.0) * 30.0 - 90.0) * PI / 180.0
             val a_m = ((m_tz + s_tz / 60.0) * 6.0 - 90.0) * PI / 180.0
             val a_s = (s_tz * 6.0 - 90.0) * PI / 180.0
 
-            drwMan(cnv, cx, cy, a_h, 96f * esc, 4.5f * esc, "#EEF2F1")
-            drwMan(cnv, cx, cy, a_m, 146f * esc, 3.0f * esc, "#EEF2F1")
-            drwMan(cnv, cx, cy, a_s, 174f * esc, 1.6f * esc, "#61F587")
+            drwMan(cnv, cx, cy, a_h, 94f * esc, 4.2f * esc, "#EEF2F1")
+            drwMan(cnv, cx, cy, a_m, 140f * esc, 2.8f * esc, "#EEF2F1")
+            drwMan(cnv, cx, cy, a_s, 168f * esc, 1.5f * esc, "#3dbb78")
         }
 
         // Center hub dot
         pnt.style = Paint.Style.FILL
         pnt.color = Color.parseColor("#EEF2F1")
         cnv.drawCircle(cx, cy, 4.5f * esc, pnt)
+
+        cnv.restore()
+    }
+
+    // Fine 16-ray radial star emblem reaching only up to the innermost orbit (78f * esc)
+    private fun drwEstRad16(cnv: Canvas, cx: Float, cy: Float, r_in: Float, r_out: Float, grs: Float) {
+        val pnt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = grs
+            strokeCap = Paint.Cap.ROUND
+            alpha = 215
+        }
+        for (i in 0 until 16) {
+            val ang = (i * 22.5 - 90.0) * PI / 180.0
+            pnt.color = col_ray_16[i % 4]
+            cnv.drawLine(
+                cx + (r_in * cos(ang)).toFloat(),
+                cy + (r_in * sin(ang)).toFloat(),
+                cx + (r_out * cos(ang)).toFloat(),
+                cy + (r_out * sin(ang)).toFloat(),
+                pnt
+            )
+        }
     }
 
     private fun drwMan(cnv: Canvas, cx: Float, cy: Float, ang: Double, len: Float, grs: Float, hex: String) {
