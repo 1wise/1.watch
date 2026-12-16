@@ -58,3 +58,16 @@ Output artifacts and `SHA256SUMS.txt` are collected under `dist/`.
 ## Code Standards & Forks
 
 Follows **1wise** open-source conventions (US English comments/frontend, abbreviated cross-app Spanish/Latin variable names, standard `[https://www.alawise.es/1-s](https://www.alawise.es/1-s)` headers). Forks and peer reviews are always welcome.
+
+
+<!-- PANIPSYS_BIO_MET_START -->
+## Visual Cardiac Biofeedback (Wear OS) & Metronome (Mobile / Tablet)
+
+- **Wear OS (Watch) — Visual Cardiac Biofeedback:** The orbital indicator dot on the 23-section ring syncs in real time with the watch's heart-rate sensor (BPM), providing immediate visual pulse biofeedback integrated into the dial.
+- **Mobile & Tablet — Visual Metronome:** The mobile and tablet editions replace the wrist biometric input with a configurable visual metronome (adjustable BPM and accent pulse in settings) stepping across the 23 orbital sections for cadence, paced breathing, or rhythm practice.
+
+### Biofeedback visual cardíaco (Wear OS) y metrónomo (Móvil / Tablet)
+
+- **Wear OS (Reloj):** Incorpora un sistema de **biofeedback visual cardíaco** en tiempo real; el punto orbital sobre el anillo de 23 secciones sigue los latidos por minuto (BPM) del sensor cardíaco del reloj.
+- **Móvil y Tablet:** Incorporan un **metrónomo visual** configurable (BPM y acento ajustables desde ajustes) que recorre las 23 secciones orbitales como guía visual de cadencia y ritmo.
+<!-- PANIPSYS_BIO_MET_END -->
