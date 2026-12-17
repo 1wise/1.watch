@@ -52,3 +52,24 @@ android {
         }
     }
 }
+
+// Strip AGP's auto-generated R-class stub .dex so WFF v2 APK & AAB stay zero-dex
+val pat_dex_tar = Regex("^(dexBuilder|mergeDex|mergeExtDex|mergeLibDex|mergeProjectDex)Release$")
+tasks.configureEach {
+    if (pat_dex_tar.matches(name)) {
+        // Skip cache replay so no old R-stub classes.dex can sneak back in
+        outputs.cacheIf { false }
+        outputs.upToDateWhen { false }
+        doLast {
+            outputs.files.files.forEach { sys_fil ->
+                if (sys_fil.isDirectory) {
+                    sys_fil.walkBottomUp()
+                        .filter { it.isFile && it.extension == "dex" }
+                        .forEach { it.delete() }
+                } else if (sys_fil.isFile && sys_fil.extension == "dex") {
+                    sys_fil.delete()
+                }
+            }
+        }
+    }
+}
