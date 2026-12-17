@@ -30,25 +30,25 @@ Every component is deliberately engineered from first principles — zero third-
 ## 2. Suite Architecture & Release Manifest
 
 <!-- BEGIN_RELEASE_MANIFEST -->
-> **Release:** `v1.7.2` · **Updated:** `2026-12-17` · **Commit:** `0b42ea9` · **Target SDK:** Android 16 (API 36)
+> **Release:** `v1.7.2` · **Updated:** `2026-12-17` · **Commit:** `eb2d277` · **Target SDK:** Android 16 (API 36)
 
 ### Signed Release APKs (4 Targets)
 
 | Target | Package ID | File | Size | SHA-256 (prefix) | Role |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **Wear OS Watch Face (WFF v2)** | `es.panipsys.watchface` | `apk/1-watch-wearos-wff-v1.7.2.apk` | 192.9 KiB | `f41260bfa044` | Zero-dex XML watch face: dual UTC + PanIpSys dials, +50% dates/BPM, green/red toggles, Strobe Flash & Biofeedback |
-| **Wear OS 1 Watch Pulse Studio (30s+)** | `es.panipsys.watchstudio` | `apk/1-watch-wearos-pulse-v1.7.2.apk` | 222.6 KiB | `ba94d32bc530` | Always-on VSYNC dial, 3s-hold Settings/Biofeedback, Bio Ramp, unlimited AIM (±5 BPM), Red Countdown Alarm, Hz/16/23 keyboards |
-| **Android Mobile Observatory** | `es.panipsys.widget` | `apk/1-watch-mobile-v1.7.2.apk` | 131.6 KiB | `b484d5472cc0` | Live observatory, circular home widget, lossless 4-mode translator, PCM sound, haptic & optical/LED strobe |
-| **Android Tablet Console** | `es.panipsys.widget` | `apk/1-watch-tablet-v1.7.2.apk` | 131.6 KiB | `61b082ab918e` | Large-format observatory, calibration deck & multi-scale reference display |
+| **Wear OS Watch Face (WFF v2)** | `es.panipsys.watchface` | `apk/1-watch-wearos-wff-v1.7.2.apk` | 192.9 KiB | `f41260bfa044` | Zero-dex circular dial, +50% dates/BPM, green/red layers, Strobe & Biofeedback |
+| **Wear OS Pulse Studio (30s+)** | `es.panipsys.watchstudio` | `apk/1-watch-wearos-pulse-v1.7.2.apk` | 222.6 KiB | `ba94d32bc530` | Always-on VSYNC dial, 3s-hold Settings/Biofeedback, Bio Ramp, unlimited AIM (±5 BPM), Red Alarm, PCM & 3-tier haptic |
+| **Android Mobile Observatory** | `es.panipsys.widget` | `apk/1-watch-mobile-v1.7.2.apk` | 151.4 KiB | `2911a2de78df` | Observatory, circular widget, Camera PPG PoC (Auto-Torch), Biofeedback, AIM (±5 BPM), Red Alarm & strobe |
+| **Android Tablet Console** | `es.panipsys.widget` | `apk/1-watch-tablet-v1.7.2.apk` | 151.4 KiB | `3c91c7ae8da1` | Large-format observatory, Camera PPG PoC (ambient/LED), Biofeedback, AIM (±5 BPM) & calibration console |
 
 ### Direct Offline Git Packs & Source Archives
 
 | Pack | Web Path | Size | SHA-256 (prefix) | Contents |
 | :--- | :--- | ---: | :--- | :--- |
-| **Full Offline Suite Pack (.zip)** | `pack/1-watch-v1.7.2-suite-pack.zip` | 1.39 MiB | `0de7abc59841` | All 4 signed APKs + SHA256SUMS + LICENSE + complete offline Git bundle |
-| **Offline Git Bundle (.bundle)** | `pack/1-watch-v1.7.2-git.bundle` | 890.0 KiB | `410ab1e59f82` | Complete repository history, branches & tags for air-gapped cloning |
-| **Source Tarball (.tar.gz)** | `pack/1-watch-v1.7.2-source.tar.gz` | 917.1 KiB | `c57ec8382796` | Clean source tree snapshot at v1.7.2 (0b42ea9) |
-| **Source Archive (.zip)** | `pack/1-watch-v1.7.2-source.zip` | 1005.4 KiB | `3dcc481fcca8` | Clean source tree snapshot at v1.7.2 (0b42ea9) |
+| **Full Suite Pack (.zip)** | `pack/1-watch-v1.7.2-suite-pack.zip` | 1.46 MiB | `e7e6b2f499b1` | All 4 signed APKs + SHA256SUMS + LICENSE + offline Git bundle |
+| **Offline Git Bundle (.bundle)** | `pack/1-watch-v1.7.2-git.bundle` | 921.7 KiB | `cbdeada5f78d` | Full Git history, branches & tags (offline clone) |
+| **Source Tarball (.tar.gz)** | `pack/1-watch-v1.7.2-source.tar.gz` | 945.2 KiB | `89729dfb363a` | Clean source tree at v1.7.2 (eb2d277) |
+| **Source Archive (.zip)** | `pack/1-watch-v1.7.2-source.zip` | 1.01 MiB | `36532dee5e6d` | Clean source tree at v1.7.2 (eb2d277) |
 <!-- END_RELEASE_MANIFEST -->
 
 ### Repository Layout
