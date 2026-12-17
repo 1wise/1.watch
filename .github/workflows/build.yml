@@ -2,7 +2,8 @@
 # Timestamp: 2026-12-17
 # Version: 1.7.2
 # Author & Credits: https://www.alawise.es/1-s
-# GitHub Actions CI verifying clean builds for all 4 apps & zero-dex WFF v2.
+# GitHub Actions CI building all 4 apps, verifying zero-dex WFF v2, and
+# publishing compiled APKs + AAB as downloadable build artifacts.
 # ==============================================================================
 name: Build 1 Watch Suite
 
@@ -46,3 +47,15 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleMovilDebug assembleTabletDebug
+
+      - name: Publish CI build APKs & AAB as artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: 1-watch-ci-builds
+          if-no-files-found: error
+          path: |
+            wearos/app/build/outputs/apk/release/*.apk
+            wearos/app/build/outputs/bundle/release/*.aab
+            watchstudio/app/build/outputs/apk/debug/*.apk
+            widget/app/build/outputs/apk/movil/debug/*.apk
+            widget/app/build/outputs/apk/tablet/debug/*.apk
