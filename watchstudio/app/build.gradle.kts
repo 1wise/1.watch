@@ -20,7 +20,7 @@ android {
         applicationId = "es.panipsys.watchstudio"
         minSdk = 33
         targetSdk = 36
-        versionCode = 7
+        versionCode = 8
         versionName = "1.7.2"
     }
 

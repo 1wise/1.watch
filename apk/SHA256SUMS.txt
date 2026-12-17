@@ -1,4 +1,4 @@
 f41260bfa0444f7a5163c9d65b4d803dde48792fc60ac2f41c106f782ea272af  1-watch-wearos-wff-v1.7.2.apk
-11c5aa3550b9a76fcabfd5ffbb33c6bd8608c1bb09d392b7e40ab560b0c05548  1-watch-wearos-pulse-v1.7.2.apk
+ba94d32bc53053d6c8d4a15f8f5e3260cf3c40405c746a05bcdf4c7955db0e15  1-watch-wearos-pulse-v1.7.2.apk
 b484d5472cc0312cf3e23d64d022e218abf048f5aab26d329e53470c3123a944  1-watch-mobile-v1.7.2.apk
 61b082ab918e3bf8698cf31a782f984fd1cb6dd3f9599407d038d3dfff5529f6  1-watch-tablet-v1.7.2.apk

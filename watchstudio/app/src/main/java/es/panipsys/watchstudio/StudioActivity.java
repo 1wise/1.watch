@@ -98,6 +98,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private static final int MOD_CLA = 1;
     private static final int MOD_PAN = 2;
     private static final int MOD_BIO = 3;
+    private static final int MOD_AIM = 4;
 
     // Pre-parsed color palette (zero allocations inside onDraw)
     private static final int COL_FND = 0xFF080D11;
@@ -113,6 +114,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private static final int COL_BIO_R = 0xFF3DBB78;
     private static final int COL_BIO_A = 0xFFEAC445;
     private static final int COL_ALM = 0xFFFF334B; // Crisp red countdown arc
+    private static final int COL_AIM = 0xFF2DD4BF; // Steady teal AIM ring
     private static final int COL_AMB = 0xFFFFC45B;
     private static final int COL_CIA = 0xFF38BDF8;
     private static final int COL_ROS = 0xFFFF627A;
@@ -172,6 +174,11 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private volatile long idx_pul = 0L;
     private volatile boolean flg_acc = false;
     private volatile int est_bio = 0;
+
+    // Unlimited AIM mode: target +-BPM window (default +-5 BPM) & active scale
+    private volatile int aim_tol = 5;
+    private volatile boolean aim_esc_pan = false;
+    private volatile double aim_err_ant = -1.0;
     private volatile long chr_str_fin = 0L;
     private volatile long ult_pul_up = 0L;
     private volatile double ult_per_ms = 1000.0;
@@ -215,8 +222,14 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private CheckBox chk_vib_cfg;
     private CheckBox chk_snd_bio;
     private CheckBox chk_vib_bio;
+    private TextView tit_bio;
+    private Button btn_aim_esc;
     private LinearLayout lyt_cla;
     private LinearLayout lyt_pan;
+    private LinearLayout lyt_bio_rmp;
+    private LinearLayout lyt_aim;
+    private LinearLayout lyt_aim_cla;
+    private LinearLayout lyt_aim_pan;
 
     private final Runnable run_prs = new Runnable() {
         @Override
@@ -301,7 +314,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
                     || (pan_cfg != null && pan_cfg.getVisibility() == View.VISIBLE);
 
                 long aho = System.currentTimeMillis();
-                if ((mod_sel == MOD_BIO || alm_act) && (aho - ult_ui_ref) >= 500L) {
+                if ((mod_sel == MOD_BIO || mod_sel == MOD_AIM || alm_act) && (aho - ult_ui_ref) >= 500L) {
                     ult_ui_ref = aho;
                     if (mod_sel == MOD_BIO) synBioCoord(aho);
                     if (pan_abr) refUi(aho);
@@ -366,7 +379,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         chr_sig_up = 0.0;
         ult_utc_tic = -1L;
         adqWkl();
-        if (bpm_dig || mod_sel == MOD_BIO || mod_sel == MOD_BPM) regCar(false);
+        if (bpm_dig || mod_sel == MOD_BIO || mod_sel == MOD_AIM || mod_sel == MOD_BPM) regCar(false);
         if (sys_pul_hnd != null) {
             sys_pul_hnd.removeCallbacks(run_pul);
             sys_pul_hnd.post(run_pul);
@@ -717,6 +730,8 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 sen_ok = true;
                 if (mod_sel == MOD_BIO) {
                     synBioCoord(aho);
+                } else if (mod_sel == MOD_AIM) {
+                    actEstAim(aho);
                 } else if (mod_sel == MOD_BPM) {
                     frq_mhz = Math.max(MIN_MHZ, Math.min(MAX_MHZ, Math.round((bpm_car * 1000.0f) / 60.0f)));
                     convClaAPan();
@@ -750,13 +765,27 @@ public class StudioActivity extends Activity implements SensorEventListener {
         col_bio.setPadding(24, 34, 24, 68);
         pan_bio.addView(col_bio);
 
-        TextView tit_bio = new TextView(this);
+        tit_bio = new TextView(this);
         tit_bio.setText("♥ BIOFEEDBACK");
         tit_bio.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         tit_bio.setTextSize(13.5f);
         tit_bio.setTextColor(COL_ROS);
         tit_bio.setGravity(Gravity.CENTER);
         col_bio.addView(tit_bio);
+
+        LinearLayout fil_mod_bio = new LinearLayout(this);
+        fil_mod_bio.setOrientation(LinearLayout.HORIZONTAL);
+        fil_mod_bio.setGravity(Gravity.CENTER);
+        Button btn_mod_bio = new Button(this);
+        btn_mod_bio.setText("♥ Bio Ramp");
+        btn_mod_bio.setOnClickListener(v -> abrPanBioForz());
+        Button btn_mod_aim = new Button(this);
+        btn_mod_aim.setText("◎ Aim (∞)");
+        btn_mod_aim.setTag("AIM");
+        btn_mod_aim.setOnClickListener(v -> abrPanAim());
+        fil_mod_bio.addView(btn_mod_bio);
+        fil_mod_bio.addView(btn_mod_aim);
+        col_bio.addView(fil_mod_bio);
 
         txt_bio = new TextView(this);
         txt_bio.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -774,9 +803,10 @@ public class StudioActivity extends Activity implements SensorEventListener {
         btn_bio_ok.setText("✓ Start / Dial");
         btn_bio_ok.setOnClickListener(v -> {
             long aho = System.currentTimeMillis();
-            mod_sel = MOD_BIO;
+            if (mod_sel != MOD_AIM) mod_sel = MOD_BIO;
             regCar(false);
-            synBioCoord(aho);
+            if (mod_sel == MOD_BIO) synBioCoord(aho);
+            else actEstAim(aho);
             grdCfg();
             cerPan();
         });
@@ -785,17 +815,22 @@ public class StudioActivity extends Activity implements SensorEventListener {
         Button btn_bio_stp = new Button(this);
         btn_bio_stp.setText("⏹ Stop");
         btn_bio_stp.setOnClickListener(v -> {
+            boolean era_aim = (mod_sel == MOD_AIM);
             mod_sel = MOD_CLA;
             alm_rmp_ini = 0L;
+            aim_err_ant = -1.0;
             chr_sig_up = 0.0;
             ult_utc_tic = -1L;
             grdCfg();
             cerPan();
-            Toast.makeText(this, "Biofeedback stopped", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, era_aim ? "AIM stopped" : "Biofeedback stopped", Toast.LENGTH_SHORT).show();
         });
         fil_bio_top.addView(btn_bio_stp);
         col_bio.addView(fil_bio_top);
 
+        lyt_bio_rmp = new LinearLayout(this);
+        lyt_bio_rmp.setOrientation(LinearLayout.VERTICAL);
+        lyt_bio_rmp.setGravity(Gravity.CENTER_HORIZONTAL);
         btn_dir = new Button(this);
         btn_dir.setOnClickListener(v -> {
             long aho = System.currentTimeMillis();
@@ -807,7 +842,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
             grdCfg();
             refUi(aho);
         });
-        col_bio.addView(btn_dir);
+        lyt_bio_rmp.addView(btn_dir);
 
         LinearLayout fil_pct = new LinearLayout(this);
         fil_pct.setOrientation(LinearLayout.HORIZONTAL);
@@ -816,7 +851,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         addBioBtn(fil_pct, "10%", () -> { bio_pct = 10; chr_bio_ini = System.currentTimeMillis(); });
         addBioBtn(fil_pct, "15%", () -> { bio_pct = 15; chr_bio_ini = System.currentTimeMillis(); });
         addBioBtn(fil_pct, "20%", () -> { bio_pct = 20; chr_bio_ini = System.currentTimeMillis(); });
-        col_bio.addView(fil_pct);
+        lyt_bio_rmp.addView(fil_pct);
 
         LinearLayout fil_dur = new LinearLayout(this);
         fil_dur.setOrientation(LinearLayout.HORIZONTAL);
@@ -825,7 +860,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         addBioBtn(fil_dur, "5m", () -> { bio_min = 5; chr_bio_ini = System.currentTimeMillis(); });
         addBioBtn(fil_dur, "10m", () -> { bio_min = 10; chr_bio_ini = System.currentTimeMillis(); });
         addBioBtn(fil_dur, "+1m", () -> { bio_min = Math.min(60, bio_min + 1); });
-        col_bio.addView(fil_dur);
+        lyt_bio_rmp.addView(fil_dur);
 
         Button btn_anc_bpm = new Button(this);
         btn_anc_bpm.setText("♥ Lock Real BPM");
@@ -840,7 +875,99 @@ public class StudioActivity extends Activity implements SensorEventListener {
             refUi(aho);
             Toast.makeText(this, String.format(Locale.US, "Anchored at %.0f BPM", bpm_ini), Toast.LENGTH_SHORT).show();
         });
-        col_bio.addView(btn_anc_bpm);
+        lyt_bio_rmp.addView(btn_anc_bpm);
+        col_bio.addView(lyt_bio_rmp);
+
+        // Unlimited AIM mode controls: presets, +-BPM tolerance & both scales
+        lyt_aim = new LinearLayout(this);
+        lyt_aim.setOrientation(LinearLayout.VERTICAL);
+        lyt_aim.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        LinearLayout fil_aim_pre = new LinearLayout(this);
+        fil_aim_pre.setOrientation(LinearLayout.HORIZONTAL);
+        fil_aim_pre.setGravity(Gravity.CENTER);
+        addAimBtn(fil_aim_pre, "1s (60)", () -> {
+            aim_esc_pan = false;
+            frq_mhz = 1000;
+            convClaAPan();
+        });
+        addAimBtn(fil_aim_pre, "Pan 16×23", () -> {
+            aim_esc_pan = true;
+            pan_f3 = 0;
+            pan_f4 = 1;
+            pan_f5 = 0;
+            pan_f6 = 0;
+            convPanACla();
+        });
+        addAimBtn(fil_aim_pre, "Pan 365", () -> {
+            aim_esc_pan = false;
+            frq_mhz = 1555;
+            convClaAPan();
+        });
+        lyt_aim.addView(fil_aim_pre);
+
+        LinearLayout fil_aim_tol = new LinearLayout(this);
+        fil_aim_tol.setOrientation(LinearLayout.HORIZONTAL);
+        fil_aim_tol.setGravity(Gravity.CENTER);
+        addAimBtn(fil_aim_tol, "±3", () -> aim_tol = 3);
+        addAimBtn(fil_aim_tol, "±5", () -> aim_tol = 5);
+        addAimBtn(fil_aim_tol, "±8", () -> aim_tol = 8);
+        addAimBtn(fil_aim_tol, "±10", () -> aim_tol = 10);
+        lyt_aim.addView(fil_aim_tol);
+
+        LinearLayout fil_aim_key = new LinearLayout(this);
+        fil_aim_key.setOrientation(LinearLayout.HORIZONTAL);
+        fil_aim_key.setGravity(Gravity.CENTER);
+        Button btn_aim_hz = new Button(this);
+        btn_aim_hz.setText("⌨ Hz (0.000)");
+        btn_aim_hz.setOnClickListener(v -> abrTecHz());
+        Button btn_aim_pan = new Button(this);
+        btn_aim_pan.setText("⌨ 16/23/16/23");
+        btn_aim_pan.setOnClickListener(v -> abrTecPan());
+        fil_aim_key.addView(btn_aim_hz);
+        fil_aim_key.addView(btn_aim_pan);
+        lyt_aim.addView(fil_aim_key);
+
+        btn_aim_esc = new Button(this);
+        btn_aim_esc.setTag("AIM");
+        btn_aim_esc.setOnClickListener(v -> {
+            aim_esc_pan = !aim_esc_pan;
+            grdCfg();
+            refUi(System.currentTimeMillis());
+        });
+        lyt_aim.addView(btn_aim_esc);
+
+        lyt_aim_cla = new LinearLayout(this);
+        lyt_aim_cla.setOrientation(LinearLayout.VERTICAL);
+        lyt_aim_cla.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout fil_aim_bpm = new LinearLayout(this);
+        fil_aim_bpm.setOrientation(LinearLayout.HORIZONTAL);
+        fil_aim_bpm.setGravity(Gravity.CENTER);
+        addAimBpmBtn(fil_aim_bpm, "-5", -5);
+        addAimBpmBtn(fil_aim_bpm, "-1", -1);
+        addAimBpmBtn(fil_aim_bpm, "+1", 1);
+        addAimBpmBtn(fil_aim_bpm, "+5", 5);
+        lyt_aim_cla.addView(fil_aim_bpm);
+        LinearLayout fil_aim_hzs = new LinearLayout(this);
+        fil_aim_hzs.setOrientation(LinearLayout.HORIZONTAL);
+        fil_aim_hzs.setGravity(Gravity.CENTER);
+        addHzBtn(fil_aim_hzs, "-.1", -100);
+        addHzBtn(fil_aim_hzs, "-.01", -10);
+        addHzBtn(fil_aim_hzs, "+.01", 10);
+        addHzBtn(fil_aim_hzs, "+.1", 100);
+        lyt_aim_cla.addView(fil_aim_hzs);
+        lyt_aim.addView(lyt_aim_cla);
+
+        lyt_aim_pan = new LinearLayout(this);
+        lyt_aim_pan.setOrientation(LinearLayout.VERTICAL);
+        lyt_aim_pan.setGravity(Gravity.CENTER_HORIZONTAL);
+        addPanRow(lyt_aim_pan, "f3(16)", 15, () -> pan_f3, v -> pan_f3 = v);
+        addPanRow(lyt_aim_pan, "f4(23)", 22, () -> pan_f4, v -> pan_f4 = v);
+        addPanRow(lyt_aim_pan, "f5(16)", 15, () -> pan_f5, v -> pan_f5 = v);
+        addPanRow(lyt_aim_pan, "f6(23)", 22, () -> pan_f6, v -> pan_f6 = v);
+        lyt_aim.addView(lyt_aim_pan);
+
+        col_bio.addView(lyt_aim);
 
         // Red Countdown Haptic Activation Alarm section
         TextView tit_alm = new TextView(this);
@@ -903,9 +1030,15 @@ public class StudioActivity extends Activity implements SensorEventListener {
         fil_cfg_top.addView(btn_cer);
 
         Button btn_bio_rap = new Button(this);
-        btn_bio_rap.setText("♥ Bio / ⏰");
-        btn_bio_rap.setOnClickListener(v -> abrPanBio());
+        btn_bio_rap.setText("♥ Bio");
+        btn_bio_rap.setOnClickListener(v -> abrPanBioForz());
         fil_cfg_top.addView(btn_bio_rap);
+
+        Button btn_aim_top = new Button(this);
+        btn_aim_top.setText("◎ Aim");
+        btn_aim_top.setTag("AIM");
+        btn_aim_top.setOnClickListener(v -> abrPanAim());
+        fil_cfg_top.addView(btn_aim_top);
         col.addView(fil_cfg_top);
 
         TextView tit = new TextView(this);
@@ -946,7 +1079,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         btn_mod.setOnClickListener(v -> {
             long aho = System.currentTimeMillis();
             int mod_ant = mod_sel;
-            int mod_nvo = (mod_sel + 1) % 4;
+            int mod_nvo = (mod_sel + 1) % 5;
             if (mod_ant == MOD_PAN) convPanACla();
             else if (mod_ant == MOD_CLA) convClaAPan();
             else if (mod_ant == MOD_BIO) synBioCoord(aho);
@@ -956,7 +1089,10 @@ public class StudioActivity extends Activity implements SensorEventListener {
             ult_utc_tic = -1L;
 
             if (mod_sel == MOD_BIO) {
-                abrPanBio();
+                abrPanBioForz();
+                return;
+            } else if (mod_sel == MOD_AIM) {
+                abrPanAim();
                 return;
             } else if (mod_sel == MOD_BPM) {
                 regCar(false);
@@ -1062,6 +1198,14 @@ public class StudioActivity extends Activity implements SensorEventListener {
     }
 
     private void abrPanBio() {
+        if (mod_sel == MOD_AIM) {
+            abrPanAim();
+            return;
+        }
+        abrPanBioForz();
+    }
+
+    private void abrPanBioForz() {
         try {
             long aho = System.currentTimeMillis();
             if (mod_sel != MOD_BIO) {
@@ -1081,7 +1225,31 @@ public class StudioActivity extends Activity implements SensorEventListener {
             pan_bio.bringToFront();
             pan_bio.scrollTo(0, 0);
         } catch (Throwable err) {
-            regErr("abrPanBio", err);
+            regErr("abrPanBioForz", err);
+        }
+    }
+
+    private void abrPanAim() {
+        try {
+            long aho = System.currentTimeMillis();
+            mod_sel = MOD_AIM;
+            alm_rmp_ini = 0L; // Immediate clean 3-tier AIM haptics (no wake ramp carry-over)
+            aim_err_ant = -1.0;
+            chr_sig_up = 0.0;
+            ult_utc_tic = -1L;
+            if (aim_esc_pan) convPanACla();
+            else convClaAPan();
+            regCar(false);
+            actEstAim(aho);
+            grdCfg();
+            refChk();
+            refUi(aho);
+            pan_cfg.setVisibility(View.GONE);
+            pan_bio.setVisibility(View.VISIBLE);
+            pan_bio.bringToFront();
+            pan_bio.scrollTo(0, 0);
+        } catch (Throwable err) {
+            regErr("abrPanAim", err);
         }
     }
 
@@ -1157,7 +1325,13 @@ public class StudioActivity extends Activity implements SensorEventListener {
                     double val_hz = Double.parseDouble(txt);
                     frq_mhz = Math.max(MIN_MHZ, Math.min(MAX_MHZ, (int) Math.round(val_hz * 1000.0)));
                     convClaAPan();
-                    if (mod_sel == MOD_BPM || mod_sel == MOD_BIO) mod_sel = MOD_CLA;
+                    if (mod_sel == MOD_AIM) {
+                        aim_esc_pan = false;
+                        aim_err_ant = -1.0;
+                        actEstAim(System.currentTimeMillis());
+                    } else if (mod_sel == MOD_BPM || mod_sel == MOD_BIO) {
+                        mod_sel = MOD_CLA;
+                    }
                     chr_sig_up = 0.0;
                     ult_utc_tic = -1L;
                     grdCfg();
@@ -1196,7 +1370,13 @@ public class StudioActivity extends Activity implements SensorEventListener {
                     pan_f6 = Math.max(0, Math.min(22, v[3]));
                     if (pan_f3 == 0 && pan_f4 == 0 && pan_f5 == 0 && pan_f6 == 0) pan_f6 = 1;
                     convPanACla();
-                    mod_sel = MOD_PAN;
+                    if (mod_sel == MOD_AIM) {
+                        aim_esc_pan = true;
+                        aim_err_ant = -1.0;
+                        actEstAim(System.currentTimeMillis());
+                    } else {
+                        mod_sel = MOD_PAN;
+                    }
                     ult_utc_tic = -1L;
                     chr_sig_up = 0.0;
                     grdCfg();
@@ -1247,15 +1427,61 @@ public class StudioActivity extends Activity implements SensorEventListener {
         par.addView(b);
     }
 
+    private void addAimBtn(LinearLayout par, String lbl, Runnable act) {
+        Button b = new Button(this);
+        b.setText(lbl);
+        b.setTag("AIM");
+        b.setOnClickListener(v -> {
+            long aho = System.currentTimeMillis();
+            mod_sel = MOD_AIM;
+            alm_rmp_ini = 0L;
+            act.run();
+            aim_err_ant = -1.0;
+            chr_sig_up = 0.0;
+            ult_utc_tic = -1L;
+            actEstAim(aho);
+            grdCfg();
+            refUi(aho);
+        });
+        par.addView(b);
+    }
+
+    private void addAimBpmBtn(LinearLayout par, String lbl, int dlt_bpm) {
+        Button b = new Button(this);
+        b.setText(lbl);
+        b.setOnClickListener(v -> {
+            long aho = System.currentTimeMillis();
+            double bpm_act = 60_000.0 / calcPerActMs(aho);
+            double bpm_nvo = Math.max(20.0, Math.min(300.0, Math.round(bpm_act) + dlt_bpm));
+            frq_mhz = Math.max(MIN_MHZ, Math.min(MAX_MHZ, (int) Math.round((bpm_nvo * 1000.0) / 60.0)));
+            aim_esc_pan = false;
+            aim_err_ant = -1.0;
+            convClaAPan();
+            chr_sig_up = 0.0;
+            ult_utc_tic = -1L;
+            actEstAim(aho);
+            grdCfg();
+            refUi(aho);
+        });
+        par.addView(b);
+    }
+
     private void addHzBtn(LinearLayout par, String lbl, int dlt) {
         Button b = new Button(this);
         b.setText(lbl);
         b.setOnClickListener(v -> {
+            long aho = System.currentTimeMillis();
             frq_mhz = Math.max(MIN_MHZ, Math.min(MAX_MHZ, frq_mhz + dlt));
+            if (mod_sel == MOD_AIM) {
+                aim_esc_pan = false;
+                aim_err_ant = -1.0;
+                actEstAim(aho);
+            }
             convClaAPan();
             chr_sig_up = 0.0;
+            ult_utc_tic = -1L;
             grdCfg();
-            refUi(System.currentTimeMillis());
+            refUi(aho);
         });
         par.addView(b);
     }
@@ -1273,11 +1499,29 @@ public class StudioActivity extends Activity implements SensorEventListener {
 
         Button bm = new Button(this);
         bm.setText("-1");
-        bm.setOnClickListener(v -> { s.set(g.get() <= 0 ? max_v : g.get() - 1); convPanACla(); ult_utc_tic = -1L; grdCfg(); refUi(System.currentTimeMillis()); });
+        bm.setOnClickListener(v -> {
+            long aho = System.currentTimeMillis();
+            s.set(g.get() <= 0 ? max_v : g.get() - 1);
+            convPanACla();
+            if (mod_sel == MOD_AIM) { aim_esc_pan = true; aim_err_ant = -1.0; actEstAim(aho); }
+            ult_utc_tic = -1L;
+            chr_sig_up = 0.0;
+            grdCfg();
+            refUi(aho);
+        });
 
         Button bp = new Button(this);
         bp.setText("+1");
-        bp.setOnClickListener(v -> { s.set(g.get() >= max_v ? 0 : g.get() + 1); convPanACla(); ult_utc_tic = -1L; grdCfg(); refUi(System.currentTimeMillis()); });
+        bp.setOnClickListener(v -> {
+            long aho = System.currentTimeMillis();
+            s.set(g.get() >= max_v ? 0 : g.get() + 1);
+            convPanACla();
+            if (mod_sel == MOD_AIM) { aim_esc_pan = true; aim_err_ant = -1.0; actEstAim(aho); }
+            ult_utc_tic = -1L;
+            chr_sig_up = 0.0;
+            grdCfg();
+            refUi(aho);
+        });
 
         fil.addView(bm);
         fil.addView(bp);
@@ -1311,7 +1555,10 @@ public class StudioActivity extends Activity implements SensorEventListener {
 
     private void refUi(long aho) {
         if (mod_sel == MOD_BIO) synBioCoord(aho);
-        else if (mod_sel == MOD_BPM) {
+        else if (mod_sel == MOD_AIM) {
+            if (aim_esc_pan) convPanACla();
+            else convClaAPan();
+        } else if (mod_sel == MOD_BPM) {
             frq_mhz = Math.max(MIN_MHZ, Math.min(MAX_MHZ, Math.round((bpm_car * 1000.0f) / 60.0f)));
             convClaAPan();
         } else if (mod_sel == MOD_PAN) convPanACla();
@@ -1324,6 +1571,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         if (mod_sel == MOD_BPM) btn_mod.setText("Mode: BPM (Cardio)");
         else if (mod_sel == MOD_CLA) btn_mod.setText("Mode: CLASSIC (Hz)");
         else if (mod_sel == MOD_PAN) btn_mod.setText("Mode: PANIPSYS 16/23");
+        else if (mod_sel == MOD_AIM) btn_mod.setText("Mode: AIM (±" + aim_tol + " BPM ∞)");
         else btn_mod.setText("Mode: BIOFEEDBACK");
 
         btn_dir.setText(dir_act ? ("Activate +" + bio_pct + "% (Fast)") : ("Relax -" + bio_pct + "% (Slow)"));
@@ -1337,13 +1585,37 @@ public class StudioActivity extends Activity implements SensorEventListener {
         double tgt_b = bpm_ini * (1.0 + (dir_act ? 1.0 : -1.0) * (bio_pct / 100.0));
         int dir_bio = calcEstBio();
         String mrk_bio = (dir_bio > 0) ? "✓" : (dir_bio < 0 ? "!" : "=");
-        txt_bio.setText(String.format(
-            Locale.US,
-            "♥ %.0f%s → %.1f BPM (%s%d%%) [%s]\n%02d:%02d / %02d:00 · %.3f Hz",
-            bpm_ini, flg_bpm_cap ? "" : "?", tgt_b,
-            dir_act ? "+" : "-", bio_pct, mrk_bio,
-            elp_s / 60L, elp_s % 60L, bio_min, hz_val
-        ));
+        if (mod_sel == MOD_AIM) {
+            if (tit_bio != null) {
+                tit_bio.setText("◎ AIM · ±" + aim_tol + " BPM (∞)");
+                tit_bio.setTextColor(COL_AIM);
+            }
+            String mrk_aim = (est_bio > 0) ? "✓"
+                : (est_bio < 0 ? "!" : (bpm_car > bpm_eq + aim_tol ? "↓" : "↑"));
+            txt_bio.setTextColor(est_bio > 0 ? COL_VER : (est_bio < 0 ? COL_ROS : COL_AIM));
+            txt_bio.setText(String.format(
+                Locale.US,
+                "♥ %.0f%s → %.1f BPM (±%d) [%s]\n%.3f Hz · %s · ∞",
+                bpm_car, flg_bpm_cap ? "" : "?", bpm_eq, aim_tol, mrk_aim,
+                hz_val, str_pan
+            ));
+            if (btn_aim_esc != null) {
+                btn_aim_esc.setText(aim_esc_pan ? "Scale: PanIpSys (16/23)" : "Scale: Classic (Hz/BPM)");
+            }
+        } else {
+            if (tit_bio != null) {
+                tit_bio.setText("♥ BIOFEEDBACK");
+                tit_bio.setTextColor(COL_ROS);
+            }
+            txt_bio.setTextColor(COL_VER);
+            txt_bio.setText(String.format(
+                Locale.US,
+                "♥ %.0f%s → %.1f BPM (%s%d%%) [%s]\n%02d:%02d / %02d:00 · %.3f Hz",
+                bpm_ini, flg_bpm_cap ? "" : "?", tgt_b,
+                dir_act ? "+" : "-", bio_pct, mrk_bio,
+                elp_s / 60L, elp_s % 60L, bio_min, hz_val
+            ));
+        }
 
         if (txt_alm != null) {
             if (alm_act && chr_alm_fin > aho) {
@@ -1360,8 +1632,12 @@ public class StudioActivity extends Activity implements SensorEventListener {
         txt_est.setText(String.format(Locale.US, "%.1f BPM · %.3f Hz\n%.1f ms · %s · Ros /%s",
             bpm_eq, hz_val, per_ms, str_pan, cnt_ros == 0 ? "OFF" : String.valueOf(cnt_ros)));
 
-        lyt_cla.setVisibility(mod_sel == MOD_CLA ? View.VISIBLE : View.GONE);
-        lyt_pan.setVisibility(mod_sel == MOD_PAN ? View.VISIBLE : View.GONE);
+        lyt_cla.setVisibility((mod_sel == MOD_CLA || (mod_sel == MOD_AIM && !aim_esc_pan)) ? View.VISIBLE : View.GONE);
+        lyt_pan.setVisibility((mod_sel == MOD_PAN || (mod_sel == MOD_AIM && aim_esc_pan)) ? View.VISIBLE : View.GONE);
+        if (lyt_bio_rmp != null) lyt_bio_rmp.setVisibility(mod_sel == MOD_AIM ? View.GONE : View.VISIBLE);
+        if (lyt_aim != null) lyt_aim.setVisibility(mod_sel == MOD_AIM ? View.VISIBLE : View.GONE);
+        if (lyt_aim_cla != null) lyt_aim_cla.setVisibility((mod_sel == MOD_AIM && !aim_esc_pan) ? View.VISIBLE : View.GONE);
+        if (lyt_aim_pan != null) lyt_aim_pan.setVisibility((mod_sel == MOD_AIM && aim_esc_pan) ? View.VISIBLE : View.GONE);
     }
 
     private long ticPanF6() {
@@ -1387,7 +1663,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         double per_teo;
         if (mod_sel == MOD_BPM) per_teo = 60_000.0 / Math.max(30.0, Math.min(220.0, (double) bpm_car));
         else if (mod_sel == MOD_BIO) per_teo = 60_000.0 / calcBpmGui(aho);
-        else if (mod_sel == MOD_PAN) per_teo = ((double) ticPanF6() * DIA_MS_DBL) / TOT_F6_DIA;
+        else if (mod_sel == MOD_PAN || (mod_sel == MOD_AIM && aim_esc_pan)) per_teo = ((double) ticPanF6() * DIA_MS_DBL) / TOT_F6_DIA;
         else per_teo = 1_000_000.0 / (double) Math.max(MIN_MHZ, Math.min(MAX_MHZ, frq_mhz));
         return Math.max(MIN_PER_MS, per_teo);
     }
@@ -1401,6 +1677,31 @@ public class StudioActivity extends Activity implements SensorEventListener {
         return 0;
     }
 
+    // Evaluates HR relative to target +-aim_tol BPM (+1 in-band, 0 steady/approaching, -1 drifting away)
+    private void actEstAim(long aho) {
+        if (!flg_bpm_cap) {
+            est_bio = 0;
+            return;
+        }
+        double tgt_aim = 60_000.0 / calcPerActMs(aho);
+        double err_act = Math.abs((double) bpm_car - tgt_aim);
+        if (err_act <= (double) aim_tol) {
+            est_bio = 1;
+            aim_err_ant = err_act;
+        } else if (aim_err_ant < 0.0) {
+            est_bio = 0;
+            aim_err_ant = err_act;
+        } else if (err_act >= aim_err_ant + 1.0) {
+            est_bio = -1;
+            aim_err_ant = err_act;
+        } else if (err_act <= aim_err_ant - 1.0) {
+            est_bio = 0;
+            aim_err_ant = err_act;
+        } else {
+            est_bio = 0;
+        }
+    }
+
     private void dspPul(long aho, boolean inc_sec) {
         idx_pul++;
         if (inc_sec) idx_sec = (idx_sec + 1) % 23;
@@ -1408,6 +1709,11 @@ public class StudioActivity extends Activity implements SensorEventListener {
         if (mod_sel == MOD_BIO) {
             flg_acc = false;
             est_bio = calcEstBio();
+            if (sal_vib) vibBio(est_bio);
+            if (sal_snd) tocTrk(trk_nor);
+        } else if (mod_sel == MOD_AIM) {
+            // Unlimited AIM mode: calm 3-tier haptics around target +-aim_tol, no Rosary jolt
+            flg_acc = false;
             if (sal_vib) vibBio(est_bio);
             if (sal_snd) tocTrk(trk_nor);
         } else {
@@ -1542,12 +1848,16 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 Button btn_act = (Button) vis_hij;
                 String txt_btn = btn_act.getText() == null ? "" : btn_act.getText().toString();
                 boolean es_alm = "ALM".equals(btn_act.getTag());
+                boolean es_aim = "AIM".equals(btn_act.getTag());
 
                 int col_fnd = 0xFF182733;
                 int col_brd = COL_CIA;
                 if (es_alm) {
                     col_fnd = 0xFF331119;
                     col_brd = COL_ALM;
+                } else if (es_aim) {
+                    col_fnd = 0xFF102E2C;
+                    col_brd = COL_AIM;
                 } else if (txt_btn.contains("Dial") || txt_btn.contains("Start")) {
                     col_fnd = 0xFF123626;
                     col_brd = COL_VER;
@@ -1603,12 +1913,14 @@ public class StudioActivity extends Activity implements SensorEventListener {
 
     private void carCfg() {
         SharedPreferences p = getSharedPreferences(PREF_NOM, Context.MODE_PRIVATE);
-        mod_sel = Math.max(0, Math.min(3, p.getInt("mod_sel", MOD_CLA)));
+        mod_sel = Math.max(0, Math.min(4, p.getInt("mod_sel", MOD_CLA)));
         tz_off = p.getInt("tz_off", 1);
         dir_act = p.getBoolean("dir_act", false);
         bio_pct = p.getInt("bio_pct", 10);
         if (bio_pct != 5 && bio_pct != 10 && bio_pct != 15 && bio_pct != 20) bio_pct = 10;
         bio_min = Math.max(1, Math.min(60, p.getInt("bio_min", 5)));
+        aim_tol = Math.max(1, Math.min(30, p.getInt("aim_tol", 5)));
+        aim_esc_pan = p.getBoolean("aim_esc_pan", false);
         alm_act = p.getBoolean("alm_act", false);
         chr_alm_ini = p.getLong("chr_alm_ini", 0L);
         chr_alm_fin = p.getLong("chr_alm_fin", 0L);
@@ -1638,6 +1950,8 @@ public class StudioActivity extends Activity implements SensorEventListener {
             .putBoolean("dir_act", dir_act)
             .putInt("bio_pct", bio_pct)
             .putInt("bio_min", bio_min)
+            .putInt("aim_tol", aim_tol)
+            .putBoolean("aim_esc_pan", aim_esc_pan)
             .putBoolean("alm_act", alm_act)
             .putLong("chr_alm_ini", chr_alm_ini)
             .putLong("chr_alm_fin", chr_alm_fin)
@@ -1678,6 +1992,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         private int ult_mod_c = -1;
         private boolean ult_dir_c = false;
         private int ult_pct_c = -1;
+        private int ult_tol_c = -1;
         private String cad_sub = "1.000 Hz";
         private long ult_alm_s = -1L;
         private String cad_alm = "";
@@ -1759,13 +2074,24 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 }
             }
 
+            // Unlimited AIM mode: steady full 360 ring tinted by +-BPM zone feedback
+            if (mod_sel == MOD_AIM) {
+                float r_aim = 188f * esc;
+                arc_bnd.set(cx - r_aim, cy - r_aim, cx + r_aim, cy + r_aim);
+                pnt.setStyle(Paint.Style.STROKE);
+                pnt.setStrokeCap(Paint.Cap.ROUND);
+                pnt.setColor(est_bio > 0 ? COL_VER : (est_bio < 0 ? COL_ROS : COL_AIM));
+                pnt.setStrokeWidth(3.2f * esc);
+                cnv.drawCircle(cx, cy, r_aim, pnt);
+            }
+
             // Activation Alarm countdown arc in RED (shrinking 360 -> 0 back toward 12 o'clock)
             if (alm_act && chr_alm_fin > chr_alm_ini) {
                 long rem_alm = chr_alm_fin - aho;
                 if (rem_alm > 0L) {
                     double tot_alm = (double) Math.max(1000L, chr_alm_fin - chr_alm_ini);
                     float frc_alm = (float) Math.max(0.0, Math.min(1.0, (double) rem_alm / tot_alm));
-                    float r_alm = (mod_sel == MOD_BIO) ? (180f * esc) : (188f * esc);
+                    float r_alm = (mod_sel == MOD_BIO || mod_sel == MOD_AIM) ? (180f * esc) : (188f * esc);
                     arc_bnd.set(cx - r_alm, cy - r_alm, cx + r_alm, cy + r_alm);
                     pnt.setStyle(Paint.Style.STROKE);
                     pnt.setStrokeCap(Paint.Cap.ROUND);
@@ -1821,7 +2147,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 float py = cy + r_p * (float) Math.sin(ang_p);
                 double fas_cur = Math.min(1.0, Math.max(0.0, (double) (aho_up - ult_pul_up) / Math.max(25.0, ult_per_ms)));
                 float rad_d = (float) (7.0 * (1.18 - 0.28 * fas_cur)) * esc;
-                int col_pun = (mod_sel == MOD_BIO)
+                int col_pun = (mod_sel == MOD_BIO || mod_sel == MOD_AIM)
                     ? (est_bio > 0 ? COL_VER : (est_bio < 0 ? COL_ROS : COL_CIA))
                     : (flg_acc ? COL_ROS : COL_CIA);
                 pnt.setStyle(Paint.Style.FILL);
@@ -1870,17 +2196,27 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 dibTxt(cnv, cad_bpm, cx, cy + 97f * esc, 27f * esc, COL_ROS);
 
                 int mhz_act = (int) Math.round(1_000_000.0 / Math.max(25.0, ult_per_ms));
-                if (mhz_act != ult_hz_c || mod_sel != ult_mod_c || dir_act != ult_dir_c || bio_pct != ult_pct_c) {
+                if (mhz_act != ult_hz_c || mod_sel != ult_mod_c || dir_act != ult_dir_c
+                        || bio_pct != ult_pct_c || aim_tol != ult_tol_c) {
                     ult_hz_c = mhz_act;
                     ult_mod_c = mod_sel;
                     ult_dir_c = dir_act;
                     ult_pct_c = bio_pct;
+                    ult_tol_c = aim_tol;
                     double hz_d = mhz_act / 1000.0;
-                    cad_sub = (mod_sel == MOD_BIO)
-                        ? String.format(Locale.US, "BIO %s%d%% · %.2f Hz", dir_act ? "+" : "-", bio_pct, hz_d)
-                        : String.format(Locale.US, "%.3f Hz", hz_d);
+                    if (mod_sel == MOD_BIO) {
+                        cad_sub = String.format(Locale.US, "BIO %s%d%% · %.2f Hz", dir_act ? "+" : "-", bio_pct, hz_d);
+                    } else if (mod_sel == MOD_AIM) {
+                        cad_sub = String.format(Locale.US, "AIM ±%d · %.3f Hz", aim_tol, hz_d);
+                    } else {
+                        cad_sub = String.format(Locale.US, "%.3f Hz", hz_d);
+                    }
                 }
-                int col_sub = (mod_sel == MOD_BIO) ? (dir_act ? COL_BIO_A : COL_VER) : COL_GRI;
+                int col_sub = (mod_sel == MOD_BIO)
+                    ? (dir_act ? COL_BIO_A : COL_VER)
+                    : (mod_sel == MOD_AIM
+                        ? (est_bio > 0 ? COL_VER : (est_bio < 0 ? COL_ROS : COL_AIM))
+                        : COL_GRI);
                 dibTxt(cnv, cad_sub, cx, cy + 122f * esc, 13.5f * esc, col_sub);
             }
 
