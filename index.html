@@ -1,58 +1,45 @@
 <!DOCTYPE html>
-<!--
-  Timestamp: 2026-12-17
-  Version: 1.7.2
-  Author & Credits: https://www.alawise.es/1-s
-  Release landing page for 1 Watch v1.7.2 (Disalter / 1wise.es HID Division).
--->
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>1 Watch v1.7.2 · Disalter (1wise.es)</title>
-  <style>
-    body { background:#080D11; color:#EEF2F1; font-family:monospace; max-width:820px; margin:2rem auto; padding:0 1rem; line-height:1.5; }
-    h1, h2 { color:#C79CFF; }
-    a { color:#38BDF8; text-decoration:none; }
-    a:hover { text-decoration:underline; }
-    .crd { background:#101920; border:1px solid #243340; border-radius:8px; padding:1rem; margin:1rem 0; }
-    .tag { color:#61F587; font-weight:bold; }
-  </style>
-</head>
+<!-- Timestamp: 2026-12-17 | Version: 1.7.2 | Author: https://www.alawise.es/1-s -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1 Watch v1.7.2 · Disalter (1wise.es)</title>
+<style>
+body{background:#080D11;color:#EEF2F1;font-family:monospace;max-width:960px;margin:2rem auto;padding:0 1rem;line-height:1.45}
+h1,h2{color:#C79CFF;margin-top:0}a{color:#38BDF8;text-decoration:none}a:hover{text-decoration:underline}
+.c{background:#101920;border:1px solid #243340;border-radius:8px;padding:1rem;margin:1rem 0;overflow-x:auto}
+table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #1E2C37;padding:.45rem;text-align:left;vertical-align:top}
+th{color:#FFC45B}small{color:#9AA8B2}code{color:#D8B4FE}pre{background:#080D11;padding:.65rem;border:1px solid #243340;color:#61F587;overflow-x:auto}
+</style></head>
 <body>
-  <h1>1 Watch · v1.7.2</h1>
-  <p><span class="tag">Disalter (<a href="https://disalter.com">disalter.com</a>)</span> — HID Division of <a href="https://1wise.es">1wise.es</a></p>
+<h1>1 Watch · v1.7.2</h1>
+<p><b style="color:#61F587">Disalter (<a href="https://disalter.com">disalter.com</a>)</b> — HID Division of <a href="https://1wise.es">1wise.es</a><br>
+<small>Updated 2026-12-17 · Commit 9850f8c · 4 signed APKs · <a href="https://github.com/1wise/1.watch">GitHub Repo</a> · <a href="https://github.com/1wise/1.watch/releases/tag/v1.7.2">Release v1.7.2</a> · <a href="LICENSE">LICENSE</a></small></p>
 
-  <div class="crd">
-    <h2>Release APKs (Signed)</h2>
-    <ul>
-      <li><a href="apk/1-watch-wearos-wff-v1.7.2.apk">1-watch-wearos-wff-v1.7.2.apk</a> — Wear OS Watch Face (WFF v2, zero-dex)</li>
-      <li><a href="apk/1-watch-wearos-pulse-v1.7.2.apk">1-watch-wearos-pulse-v1.7.2.apk</a> — Wear OS 1 Watch Pulse Studio (&gt;30s always-on dial, Sound, Haptic, Keyboard Hz &amp; 16/23/16/23)</li>
-      <li><a href="apk/1-watch-mobile-v1.7.2.apk">1-watch-mobile-v1.7.2.apk</a> — Android Mobile Observatory &amp; Widget</li>
-      <li><a href="apk/1-watch-tablet-v1.7.2.apk">1-watch-tablet-v1.7.2.apk</a> — Android Tablet Observatory</li>
-      <li><a href="apk/SHA256SUMS.txt">SHA256SUMS.txt</a> — Cryptographic checksums</li>
-    </ul>
-  </div>
+<div class="c"><h2>Release APKs (4 Signed Builds)</h2>
+<table><tr><th>File / Package</th><th>Target</th><th>Size</th><th>SHA-256</th></tr>
+<tr><td><a href="apk/1-watch-wearos-wff-v1.7.2.apk">1-watch-wearos-wff-v1.7.2.apk</a><br><small>es.panipsys.watchface</small></td><td><b>Wear OS Watch Face (WFF v2)</b><br>Zero-dex circular dial, +50% dates/BPM, green/red layers, Strobe &amp; Biofeedback</td><td>192.9 KiB</td><td><code>f41260bfa044...</code></td></tr>
+<tr><td><a href="apk/1-watch-wearos-pulse-v1.7.2.apk">1-watch-wearos-pulse-v1.7.2.apk</a><br><small>es.panipsys.watchstudio</small></td><td><b>Wear OS Pulse Studio (30s+)</b><br>Always-on identical dial (UTC + PanIpSys live seconds), Hz 3-dec &amp; 16/23/16/23, PCM/haptic</td><td>56.7 KiB</td><td><code>205234cdc55d...</code></td></tr>
+<tr><td><a href="apk/1-watch-mobile-v1.7.2.apk">1-watch-mobile-v1.7.2.apk</a><br><small>es.panipsys.widget</small></td><td><b>Android Mobile</b><br>Observatory, circular widget, lossless 4-mode translator, sound, haptic &amp; strobe</td><td>131.6 KiB</td><td><code>b484d5472cc0...</code></td></tr>
+<tr><td><a href="apk/1-watch-tablet-v1.7.2.apk">1-watch-tablet-v1.7.2.apk</a><br><small>es.panipsys.widget</small></td><td><b>Android Tablet</b><br>Large-format observatory &amp; calibration console</td><td>131.6 KiB</td><td><code>61b082ab918e...</code></td></tr>
+</table>
+<small>Checksums: <a href="apk/SHA256SUMS.txt">apk/SHA256SUMS.txt</a> · Verify: <code>sha256sum -c SHA256SUMS.txt</code></small></div>
 
-  <div class="crd">
-    <h2>Highlights</h2>
-    <ul>
-      <li>Lossless translation across <strong>Hz (3 decimals, up to 40.000 Hz)</strong>, <strong>BPM</strong>, and <strong>PanIpSys (16/23/16/23)</strong>.</li>
-      <li><strong>Biofeedback</strong>: Relax (-5/-10/-15/-20%) &amp; Activate (+5/+10/+15/+20%) over X minutes, aligned to the <strong>diastolic peak (0.62)</strong>.</li>
-      <li>Independent <strong>Visual (23-section ring)</strong>, <strong>PCM Sound</strong>, <strong>Haptic Vibration (Rosary)</strong>, and <strong>Optical/LED Strobe Flash</strong>.</li>
-    </ul>
-  </div>
+<div class="c"><h2>Git Repository &amp; Direct Git Packs</h2>
+<p>Repository: <a href="https://github.com/1wise/1.watch"><b>https://github.com/1wise/1.watch</b></a> · Release: <a href="https://github.com/1wise/1.watch/releases/tag/v1.7.2"><b>https://github.com/1wise/1.watch/releases/tag/v1.7.2</b></a></p>
+<table><tr><th>Direct Download</th><th>Contents</th><th>Size</th><th>SHA-256</th></tr>
+<tr><td><a href="pack/1-watch-v1.7.2-suite-pack.zip">1-watch-v1.7.2-suite-pack.zip</a></td><td><b>Full Suite Pack (.zip)</b><br>All 4 signed APKs + SHA256SUMS + LICENSE + offline Git bundle</td><td>1.10 MiB</td><td><code>0c6887cbf792...</code></td></tr>
+<tr><td><a href="pack/1-watch-v1.7.2-git.bundle">1-watch-v1.7.2-git.bundle</a></td><td><b>Offline Git Bundle (.bundle)</b><br>Full Git history, branches &amp; tags (clone offline)</td><td>725.3 KiB</td><td><code>0bf04dbadb7d...</code></td></tr>
+<tr><td><a href="pack/1-watch-v1.7.2-source.tar.gz">1-watch-v1.7.2-source.tar.gz</a></td><td><b>Source Tarball (.tar.gz)</b><br>Clean source tree at commit 9850f8c</td><td>778.0 KiB</td><td><code>f9dd9ee79598...</code></td></tr>
+<tr><td><a href="pack/1-watch-v1.7.2-source.zip">1-watch-v1.7.2-source.zip</a></td><td><b>Source Archive (.zip)</b><br>Clean source tree at commit 9850f8c</td><td>860.1 KiB</td><td><code>02aa18c6b9d7...</code></td></tr>
+</table>
+<small>GitHub mirrors: <a href="https://github.com/1wise/1.watch/archive/refs/tags/v1.7.2.zip">v1.7.2.zip</a> · <a href="https://github.com/1wise/1.watch/archive/refs/tags/v1.7.2.tar.gz">v1.7.2.tar.gz</a> · <a href="https://github.com/1wise/1.watch/archive/refs/heads/main.zip">main.zip</a> · <a href="pack/PACK_SHA256SUMS.txt">PACK_SHA256SUMS.txt</a></small>
+<pre>git clone https://github.com/1wise/1.watch.git
+# Offline clone directly from the downloaded bundle:
+git clone 1-watch-v1.7.2-git.bundle 1-watch</pre></div>
 
-  <div class="crd">
-    <h2>License</h2>
-    <ul>
-      <li><strong>Concept (Creative Commons CC BY 4.0):</strong> Fulfilled by citing <a href="https://www.panipsys.es/al-tiempo/">https://www.panipsys.es/al-tiempo/</a>.</li>
-      <li><strong>Android Mechanics &amp; Code (MIT):</strong> Open source — Git reference <a href="https://www.alawise.es/1-s">https://www.alawise.es/1-s</a> (<a href="LICENSE">LICENSE</a>).</li>
-    </ul>
-  </div>
+<div class="c"><h2>Dual License</h2><ul>
+<li><b>Concept &amp; Time System (CC BY 4.0):</b> Cite <a href="https://www.panipsys.es/al-tiempo/">https://www.panipsys.es/al-tiempo/</a></li>
+<li><b>Android Mechanics &amp; Code (MIT):</b> Keep Git reference <a href="https://www.alawise.es/1-s">https://www.alawise.es/1-s</a> (<a href="LICENSE">LICENSE</a>)</li>
+</ul></div>
 
-  <p>Author &amp; Credits: <a href="https://www.alawise.es/1-s">https://www.alawise.es/1-s</a></p>
-
-<p data-panipsys-release="1" style="font-family:monospace;font-size:0.9rem;opacity:0.85;">v1.7.2 · Publicado: 2026-12-16</p>
-</body>
-</html>
+<p><small>Author &amp; Credits: <a href="https://www.alawise.es/1-s">https://www.alawise.es/1-s</a> · Disalter · 1wise.es</small></p>
+</body></html>

@@ -1,25 +1,35 @@
 # 1 Watch · v1.7.2
 
-**Disalter (`disalter.com`) — HID Division of `1wise.es`**  
-Author & Credits: [https://www.alawise.es/1-s](https://www.alawise.es/1-s)
+**Disalter (`disalter.com`) — HID Division of `1wise.es`** · Updated `2026-12-17` · Commit `9850f8c`
 
-## Suite Components (v1.7.2)
+* **GitHub Repository:** https://github.com/1wise/1.watch
+* **Release `v1.7.2`:** https://github.com/1wise/1.watch/releases/tag/v1.7.2
+* **Author & Credits:** https://www.alawise.es/1-s
 
-| Target | Package | APK | Role |
-| :--- | :--- | :--- | :--- |
-| **Wear OS Watch Face (WFF v2)** | `es.panipsys.watchface` | `apk/1-watch-wearos-wff-v1.7.2.apk` | Pure zero-dex circular dial, +50% dates/BPM, green/red layer toggles, Strobe Flash & calibrated Mode/Biofeedback |
-| **Wear OS Pulse Studio (>30s)** | `es.panipsys.watchstudio` | `apk/1-watch-wearos-pulse-v1.7.2.apk` | Identical always-on circular dial with both live second hands (UTC + PanIpSys), keyboard Hz (3 dec) & `16/23/16/23`, PCM sound & haptic vibration |
-| **Android Mobile** | `es.panipsys.widget` | `apk/1-watch-mobile-v1.7.2.apk` | Full-screen observatory, transparent circular widget, lossless 4-mode translator, PCM click, vibration & optical/LED strobe |
-| **Android Tablet** | `es.panipsys.widget` | `apk/1-watch-tablet-v1.7.2.apk` | Large-format observatory & calibration console |
+## 4 Signed APKs
 
-## Key Calibration & Biofeedback Features
+| Target | Package | File | Size |
+| :--- | :--- | :--- | ---: |
+| **Wear OS Watch Face (WFF v2)** | `es.panipsys.watchface` | `apk/1-watch-wearos-wff-v1.7.2.apk` | 192.9 KiB |
+| **Wear OS Pulse Studio (30s+)** | `es.panipsys.watchstudio` | `apk/1-watch-wearos-pulse-v1.7.2.apk` | 56.7 KiB |
+| **Android Mobile** | `es.panipsys.widget` | `apk/1-watch-mobile-v1.7.2.apk` | 131.6 KiB |
+| **Android Tablet** | `es.panipsys.widget` | `apk/1-watch-tablet-v1.7.2.apk` | 131.6 KiB |
 
-* **Dual Timebases:** Pure UTC Classic (`HH:MM:SS`) alongside PanIpSys fractal time (`16/23/16/23` anchored to `2020-06-22T00:00:00Z`), distinguishing pure `16×23` (`1.567407 Hz`) and Euclidean `365`-step (`1.554630 Hz`) cadences.
-* **Lossless Translator:** Direct entry in **Hz (3 decimals, `0.001–40.000 Hz`)**, **BPM**, or **PanIpSys (`16/23/16/23`)**, preserving the closest equivalent value and phase when switching systems.
-* **Biofeedback Ramps:** Guided **Relax (`-5%`, `-10%`, `-15%`, `-20%`)** or **Activate (`+5%`, `+10%`, `+15%`, `+20%`)** over `X` minutes, aligned to the **diastolic peak (`0.62` phase)**.
-* **Multifunctional Outputs:** 23-section orbital dot, Rosary accent counter, synthesized PCM click, haptic vibration, and optical/LED Strobe Flash.
+## Direct Git Packs
+
+| Pack | File | Size |
+| :--- | :--- | ---: |
+| **Full Suite Pack (.zip)** | `pack/1-watch-v1.7.2-suite-pack.zip` | 1.10 MiB |
+| **Offline Git Bundle (.bundle)** | `pack/1-watch-v1.7.2-git.bundle` | 725.3 KiB |
+| **Source Tarball (.tar.gz)** | `pack/1-watch-v1.7.2-source.tar.gz` | 778.0 KiB |
+| **Source Archive (.zip)** | `pack/1-watch-v1.7.2-source.zip` | 860.1 KiB |
+
+```bash
+git clone https://github.com/1wise/1.watch.git
+git clone 1-watch-v1.7.2-git.bundle 1-watch
+```
 
 ## License
 
-* **Concept & Time Architecture (Creative Commons CC BY 4.0):** Attribution is fulfilled by mentioning [https://www.panipsys.es/al-tiempo/](https://www.panipsys.es/al-tiempo/).
-* **Android Mechanics & Source Code (MIT License):** Open for forks and reuse; keep the Git reference [https://www.alawise.es/1-s](https://www.alawise.es/1-s).
+* **Concept (CC BY 4.0):** Mention https://www.panipsys.es/al-tiempo/
+* **Android Code (MIT):** Reference https://www.alawise.es/1-s (`LICENSE`)
