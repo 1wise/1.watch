@@ -3,18 +3,20 @@
 // Version: 1.7.2
 // Author & Credits: https://www.alawise.es/1-s
 // 1 Watch Pulse Studio (Disalter · disalter.com / 1wise.es HID Division):
-// - Hardware VSYNC (Choreographer) + zero-allocation onDraw for smooth seconds
-// - Dedicated URGENT_AUDIO HandlerThread + reusable AudioTracks for steady beats
-// - WakeLock (SCREEN_BRIGHT_WAKE_LOCK) + FLAG_KEEP_SCREEN_ON to stay awake >30s
-// - Android 16 (API 36) READ_HEART_RATE permission without flicker loops
-// - Borderless dial: hold 3s top half -> Settings, hold 3s bottom -> Biofeedback
+// - Zero-GC VSYNC dial + URGENT_AUDIO metronome thread + WakeLock (>30s)
+// - 3-second hold top half -> Settings, 3-second hold bottom half -> Biofeedback
+// - 3-tier directional Biofeedback haptics (+-2 BPM, no Rosary jolt in BIO)
+// - Programmable Haptic Activation Alarm with live Red Countdown Arc on dial
 // =============================================================================
 package es.panipsys.watchstudio;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.AlertDialog;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -71,6 +73,8 @@ import java.util.TimeZone;
 
 public class StudioActivity extends Activity implements SensorEventListener {
 
+    public static final String EXT_ALM_DIS = "ext_alm_dis";
+
     private static final String LOG_TAG = "PAN_PULSE";
     private static final String PREF_NOM = "panipsys_wch_std_v172";
     private static final String PRM_HR_36 = "android.permission.health.READ_HEART_RATE";
@@ -85,15 +89,17 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private static final double FAS_DIA = 0.62;
     private static final double UMB_BIO_BPM = 2.0;
     private static final long DUR_PRS_MS = 3000L;
-    private static final long LIM_WKL_MS = 3_600_000L; // 60 min safety cap
+    private static final long ALM_RMP_MS = 60_000L; // 60s gentle haptic amplitude ramp
+    private static final long LIM_WKL_MS = 3_600_000L;
     private static final int REQ_SEN_PRM = 4201;
+    private static final int REQ_ALM_COD = 4202;
 
     private static final int MOD_BPM = 0;
     private static final int MOD_CLA = 1;
     private static final int MOD_PAN = 2;
     private static final int MOD_BIO = 3;
 
-    // Pre-parsed color constants (zero Color.parseColor allocations inside onDraw!)
+    // Pre-parsed color palette (zero allocations inside onDraw)
     private static final int COL_FND = 0xFF080D11;
     private static final int COL_MEN = 0xFF060A0E;
     private static final int COL_GRD = 0xFF243340;
@@ -106,6 +112,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private static final int COL_VER = 0xFF61F587;
     private static final int COL_BIO_R = 0xFF3DBB78;
     private static final int COL_BIO_A = 0xFFEAC445;
+    private static final int COL_ALM = 0xFFFF334B; // Crisp red countdown arc
     private static final int COL_AMB = 0xFFFFC45B;
     private static final int COL_CIA = 0xFF38BDF8;
     private static final int COL_ROS = 0xFFFF627A;
@@ -114,7 +121,6 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private static final int COL_STR_A = 0xE6FF627A;
     private static final int COL_STR_N = 0xE6EEF2F1;
 
-    // Pre-computed "00".."99" digit table to avoid String.format() every frame
     private static final String[] DIG_2 = new String[100];
     static {
         for (int i = 0; i < 100; i++) {
@@ -122,13 +128,19 @@ public class StudioActivity extends Activity implements SensorEventListener {
         }
     }
 
-    // Application state (Spanish abbreviated per 1wise standard; volatile for audio thread)
+    // Application state (abbreviated Spanish per 1wise standard)
     private volatile int mod_sel = MOD_CLA;
     private volatile int tz_off = 1;
     private volatile boolean dir_act = false; // false = Relax (-pct), true = Activate (+pct)
     private volatile int bio_pct = 10;
     private volatile int bio_min = 5;
     private volatile long chr_bio_ini = 0L;
+
+    // Haptic Activation Alarm state (Red countdown arc)
+    private volatile boolean alm_act = false;
+    private volatile long chr_alm_ini = 0L;
+    private volatile long chr_alm_fin = 0L;
+    private volatile long alm_rmp_ini = 0L;
 
     private volatile boolean sal_vis = true;
     private volatile boolean sal_vib = true;
@@ -154,7 +166,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private volatile float bpm_ini = 75.0f;
     private volatile boolean sen_ok = false;
     private volatile boolean flg_bpm_cap = false;
-    private boolean flg_prm_ped = false; // Guards against permission-dialog flicker loops
+    private boolean flg_prm_ped = false;
 
     private volatile int idx_sec = 0;
     private volatile long idx_pul = 0L;
@@ -166,7 +178,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private double chr_sig_up = 0.0;
     private long ult_utc_tic = -1L;
 
-    // 3-second hold state
+    // 3-second hold tracking
     private float tap_x0 = 0f;
     private float tap_y0 = 0f;
     private long tap_t0 = 0L;
@@ -176,7 +188,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private volatile int zon_prs = 0; // 1 = top half (Settings), 2 = bottom half (Biofeedback)
     private volatile boolean flg_act = false;
 
-    // System handles (Latin/Greek abbreviated per 1wise standard)
+    // System handles (abbreviated Latin/Greek per 1wise standard)
     private SensorManager sys_sen;
     private Sensor sen_car;
     private Vibrator sys_vib;
@@ -195,6 +207,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private TextView txt_est;
     private TextView txt_pan;
     private TextView txt_bio;
+    private TextView txt_alm;
     private Button btn_mod;
     private Button btn_dir;
     private Button btn_tz;
@@ -211,17 +224,16 @@ public class StudioActivity extends Activity implements SensorEventListener {
             if (!flg_prs || flg_dis) return;
             flg_dis = true;
             flg_prs = false;
-            flg_ign_up = true; // Swallow the matching finger lift
+            flg_ign_up = true;
             int zon_act = zon_prs;
             zon_prs = 0;
-            Log.i(LOG_TAG, "3s hold completed -> zone=" + zon_act);
             vibCon();
             if (zon_act == 1) abrPanCfg();
             else if (zon_act == 2) abrPanBio();
         }
     };
 
-    // Dedicated drift-free metronome loop running on URGENT_AUDIO HandlerThread
+    // Drift-free URGENT_AUDIO metronome thread
     private final Runnable run_pul = new Runnable() {
         @Override
         public void run() {
@@ -229,6 +241,12 @@ public class StudioActivity extends Activity implements SensorEventListener {
             try {
                 long aho_wal = System.currentTimeMillis();
                 long aho_up = SystemClock.uptimeMillis();
+
+                // Trigger armed Activation Alarm right on time while app is awake
+                if (alm_act && chr_alm_fin > 0L && aho_wal >= chr_alm_fin) {
+                    hnd_ui.post(() -> disAlm(System.currentTimeMillis()));
+                }
+
                 if (mod_sel == MOD_BIO && chr_bio_ini == 0L) chr_bio_ini = aho_wal;
 
                 double per_ms = calcPerActMs(aho_wal);
@@ -259,7 +277,6 @@ public class StudioActivity extends Activity implements SensorEventListener {
                         ult_pul_up = aho_up;
                         dspPul(aho_wal, true);
                         chr_sig_up += per_ms;
-                        // Never bunch beats after a pause
                         if (chr_sig_up < (double) aho_up) chr_sig_up = (double) aho_up + per_ms;
                     }
                     esp_ms = Math.max(4L, Math.min(250L, Math.round(chr_sig_up - (double) aho_up)));
@@ -274,7 +291,6 @@ public class StudioActivity extends Activity implements SensorEventListener {
         }
     };
 
-    // Hardware VSYNC callback: smooth, regular second hands with zero timer drift
     private long ult_ui_ref = 0L;
     private final Choreographer.FrameCallback cor_vis = new Choreographer.FrameCallback() {
         @Override
@@ -285,9 +301,9 @@ public class StudioActivity extends Activity implements SensorEventListener {
                     || (pan_cfg != null && pan_cfg.getVisibility() == View.VISIBLE);
 
                 long aho = System.currentTimeMillis();
-                if (mod_sel == MOD_BIO && (aho - ult_ui_ref) >= 500L) {
+                if ((mod_sel == MOD_BIO || alm_act) && (aho - ult_ui_ref) >= 500L) {
                     ult_ui_ref = aho;
-                    synBioCoord(aho);
+                    if (mod_sel == MOD_BIO) synBioCoord(aho);
                     if (pan_abr) refUi(aho);
                 }
 
@@ -310,14 +326,37 @@ public class StudioActivity extends Activity implements SensorEventListener {
             if (hnd_ant != null) hnd_ant.uncaughtException(thr, err);
         });
 
+        // Allow activation alarm to turn on and display over the lock screen
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
         carCfg();
         iniSen();
         iniAud();
         iniUi();
-        chr_bio_ini = System.currentTimeMillis();
-        refUi(chr_bio_ini);
-        Log.i(LOG_TAG, "StudioActivity ready (VSYNC + WakeLock + API36 HR)");
+        long aho = System.currentTimeMillis();
+        chr_bio_ini = aho;
+
+        // If woken by AlarmReceiver or if an armed alarm already expired, fire immediately
+        boolean es_alm_int = getIntent() != null && getIntent().getBooleanExtra(EXT_ALM_DIS, false);
+        if (es_alm_int || (alm_act && chr_alm_fin > 0L && aho >= chr_alm_fin)) {
+            disAlm(aho);
+        } else {
+            refUi(aho);
+        }
+        Log.i(LOG_TAG, "StudioActivity ready (VSYNC + WakeLock + Red Countdown Alarm)");
+    }
+
+    @Override
+    protected void onNewIntent(Intent int_nvo) {
+        super.onNewIntent(int_nvo);
+        setIntent(int_nvo);
+        if (int_nvo != null && int_nvo.getBooleanExtra(EXT_ALM_DIS, false)) {
+            disAlm(System.currentTimeMillis());
+        }
     }
 
     @Override
@@ -334,13 +373,11 @@ public class StudioActivity extends Activity implements SensorEventListener {
         }
         Choreographer.getInstance().removeFrameCallback(cor_vis);
         Choreographer.getInstance().postFrameCallback(cor_vis);
-        Log.i(LOG_TAG, "onResume");
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        Log.i(LOG_TAG, "onPause (isFinishing=" + isFinishing() + ")");
         flg_act = false;
         canPrs();
         flg_ign_up = false;
@@ -355,7 +392,6 @@ public class StudioActivity extends Activity implements SensorEventListener {
 
     @Override
     protected void onDestroy() {
-        Log.i(LOG_TAG, "onDestroy (isFinishing=" + isFinishing() + ")");
         flg_act = false;
         canPrs();
         hnd_ui.removeCallbacksAndMessages(null);
@@ -380,9 +416,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
 
     private void adqWkl() {
         try {
-            if (sys_wkl != null && !sys_wkl.isHeld()) {
-                sys_wkl.acquire(LIM_WKL_MS);
-            }
+            if (sys_wkl != null && !sys_wkl.isHeld()) sys_wkl.acquire(LIM_WKL_MS);
         } catch (Throwable err) {
             regErr("adqWkl", err);
         }
@@ -390,9 +424,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
 
     private void libWkl() {
         try {
-            if (sys_wkl != null && sys_wkl.isHeld()) {
-                sys_wkl.release();
-            }
+            if (sys_wkl != null && sys_wkl.isHeld()) sys_wkl.release();
         } catch (Throwable ignored) {}
     }
 
@@ -415,18 +447,109 @@ public class StudioActivity extends Activity implements SensorEventListener {
         } catch (Throwable ignored) {}
     }
 
-    // Hold 3s on upper half -> Settings, lower half -> Biofeedback (single-finger safe)
+    // Schedules the Haptic Activation Alarm and arms the red countdown arc
+    private void prgAlm(long dur_ms) {
+        long aho = System.currentTimeMillis();
+        long dur_ok = Math.max(15_000L, dur_ms);
+        alm_act = true;
+        chr_alm_ini = aho;
+        chr_alm_fin = aho + dur_ok;
+        alm_rmp_ini = 0L;
+        grdCfg();
+        agndSysAlm(chr_alm_fin);
+        refUi(aho);
+        long min_tot = Math.max(1L, Math.round((double) dur_ok / 60_000.0));
+        Toast.makeText(this, "⏰ Activation alarm in " + min_tot + "m", Toast.LENGTH_SHORT).show();
+    }
+
+    private void canAlm() {
+        alm_act = false;
+        chr_alm_ini = 0L;
+        chr_alm_fin = 0L;
+        alm_rmp_ini = 0L;
+        try {
+            AlarmManager sys_alm = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (sys_alm != null) sys_alm.cancel(crePiAlm());
+        } catch (Throwable ignored) {}
+        grdCfg();
+        refUi(System.currentTimeMillis());
+        Toast.makeText(this, "Alarm canceled", Toast.LENGTH_SHORT).show();
+    }
+
+    private PendingIntent crePiAlm() {
+        Intent int_rcv = new Intent(this, AlarmReceiver.class);
+        return PendingIntent.getBroadcast(
+            this, REQ_ALM_COD, int_rcv,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
+
+    private void agndSysAlm(long fin_ms) {
+        try {
+            AlarmManager sys_alm = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (sys_alm == null) return;
+            PendingIntent pi_alm = crePiAlm();
+            sys_alm.cancel(pi_alm);
+
+            boolean pue_exa = (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) || sys_alm.canScheduleExactAlarms();
+            if (pue_exa) {
+                Intent int_ver = new Intent(this, StudioActivity.class);
+                PendingIntent pi_ver = PendingIntent.getActivity(
+                    this, REQ_ALM_COD + 1, int_ver,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                );
+                sys_alm.setAlarmClock(new AlarmManager.AlarmClockInfo(fin_ms, pi_ver), pi_alm);
+            } else {
+                // Play-Store safe fallback when exact alarm grant is not enabled
+                sys_alm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fin_ms, pi_alm);
+            }
+        } catch (SecurityException err) {
+            try {
+                AlarmManager sys_alm = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                if (sys_alm != null) {
+                    sys_alm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fin_ms, crePiAlm());
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable err) {
+            regErr("agndSysAlm", err);
+        }
+    }
+
+    // Fires when the red countdown hits 00:00: double haptic cue + gentle 60s Activate ramp
+    private void disAlm(long aho) {
+        if (alm_rmp_ini > 0L && (aho - alm_rmp_ini) < 4000L) return; // Debounce duplicate triggers
+        alm_act = false;
+        chr_alm_ini = 0L;
+        chr_alm_fin = 0L;
+
+        adqWkl();
+        mod_sel = MOD_BIO;
+        dir_act = true; // Activate (+pct) progressive conditioning ramp
+        sal_vib = true;
+        if (flg_bpm_cap) bpm_ini = bpm_car;
+        chr_bio_ini = aho;
+        alm_rmp_ini = aho;
+        chr_sig_up = 0.0;
+        ult_utc_tic = -1L;
+
+        regCar(false);
+        synBioCoord(aho);
+        grdCfg();
+        refChk();
+        refUi(aho);
+        cerPan();
+        vibDob();
+        Toast.makeText(this, "⏰ Activation Ramp +" + bio_pct + "%", Toast.LENGTH_SHORT).show();
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         try {
-            // Refresh wake lock on any touch
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) adqWkl();
 
             if (flg_ign_up) {
                 int acc_i = ev.getActionMasked();
-                if (acc_i == MotionEvent.ACTION_UP || acc_i == MotionEvent.ACTION_CANCEL) {
-                    flg_ign_up = false;
-                }
+                if (acc_i == MotionEvent.ACTION_UP || acc_i == MotionEvent.ACTION_CANCEL) flg_ign_up = false;
                 return true;
             }
 
@@ -455,13 +578,10 @@ public class StudioActivity extends Activity implements SensorEventListener {
                     hnd_ui.postDelayed(run_prs, DUR_PRS_MS);
                     return true;
                 } else if (acc == MotionEvent.ACTION_POINTER_DOWN) {
-                    // Cancel hold cleanly if a palm or second finger touches the screen
                     canPrs();
                     return true;
                 } else if (acc == MotionEvent.ACTION_MOVE) {
-                    if (flg_prs && Math.hypot(tx - tap_x0, ty - tap_y0) > 95f * esc) {
-                        canPrs();
-                    }
+                    if (flg_prs && Math.hypot(tx - tap_x0, ty - tap_y0) > 95f * esc) canPrs();
                     return true;
                 } else if (acc == MotionEvent.ACTION_UP || acc == MotionEvent.ACTION_CANCEL) {
                     canPrs();
@@ -566,7 +686,6 @@ public class StudioActivity extends Activity implements SensorEventListener {
             return;
         }
         try {
-            // SENSOR_DELAY_NORMAL avoids HIGH_SAMPLING_RATE_SENSORS exceptions on Wear OS
             sen_ok = sys_sen.registerListener(this, sen_car, SensorManager.SENSOR_DELAY_NORMAL);
         } catch (Throwable err) {
             regErr("regCar", err);
@@ -620,7 +739,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         raiz.addView(vis_esf, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        // Biofeedback overlay (hold lower half 3s)
+        // Biofeedback + Activation Alarm overlay (hold lower half 3s)
         pan_bio = new ScrollView(this);
         pan_bio.setBackgroundColor(COL_MEN);
         pan_bio.setFillViewport(true);
@@ -628,7 +747,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         LinearLayout col_bio = new LinearLayout(this);
         col_bio.setOrientation(LinearLayout.VERTICAL);
         col_bio.setGravity(Gravity.CENTER_HORIZONTAL);
-        col_bio.setPadding(26, 36, 26, 66);
+        col_bio.setPadding(24, 34, 24, 68);
         pan_bio.addView(col_bio);
 
         TextView tit_bio = new TextView(this);
@@ -667,6 +786,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         btn_bio_stp.setText("⏹ Stop");
         btn_bio_stp.setOnClickListener(v -> {
             mod_sel = MOD_CLA;
+            alm_rmp_ini = 0L;
             chr_sig_up = 0.0;
             ult_utc_tic = -1L;
             grdCfg();
@@ -712,7 +832,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         btn_anc_bpm.setOnClickListener(v -> {
             long aho = System.currentTimeMillis();
             mod_sel = MOD_BIO;
-            regCar(true); // Explicit user request may prompt permission once
+            regCar(true);
             bpm_ini = bpm_car;
             chr_bio_ini = aho;
             synBioCoord(aho);
@@ -721,6 +841,40 @@ public class StudioActivity extends Activity implements SensorEventListener {
             Toast.makeText(this, String.format(Locale.US, "Anchored at %.0f BPM", bpm_ini), Toast.LENGTH_SHORT).show();
         });
         col_bio.addView(btn_anc_bpm);
+
+        // Red Countdown Haptic Activation Alarm section
+        TextView tit_alm = new TextView(this);
+        tit_alm.setText("⏰ ACTIVATION ALARM");
+        tit_alm.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tit_alm.setTextSize(12.5f);
+        tit_alm.setTextColor(COL_ALM);
+        tit_alm.setGravity(Gravity.CENTER);
+        tit_alm.setPadding(0, 14, 0, 4);
+        col_bio.addView(tit_alm);
+
+        txt_alm = new TextView(this);
+        txt_alm.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        txt_alm.setTextSize(11f);
+        txt_alm.setTextColor(COL_ALM);
+        txt_alm.setGravity(Gravity.CENTER);
+        txt_alm.setPadding(0, 0, 0, 6);
+        col_bio.addView(txt_alm);
+
+        LinearLayout fil_alm_q = new LinearLayout(this);
+        fil_alm_q.setOrientation(LinearLayout.HORIZONTAL);
+        fil_alm_q.setGravity(Gravity.CENTER);
+        addAlmBtn(fil_alm_q, "+1m", () -> prgAlm(60_000L));
+        addAlmBtn(fil_alm_q, "+5m", () -> prgAlm(300_000L));
+        addAlmBtn(fil_alm_q, "+15m", () -> prgAlm(900_000L));
+        addAlmBtn(fil_alm_q, "+30m", () -> prgAlm(1_800_000L));
+        col_bio.addView(fil_alm_q);
+
+        LinearLayout fil_alm_c = new LinearLayout(this);
+        fil_alm_c.setOrientation(LinearLayout.HORIZONTAL);
+        fil_alm_c.setGravity(Gravity.CENTER);
+        addAlmBtn(fil_alm_c, "⌨ HH:MM", this::abrTecAlm);
+        addAlmBtn(fil_alm_c, "✕ Cancel", this::canAlm);
+        col_bio.addView(fil_alm_c);
 
         chk_snd_bio = addChk(col_bio, "🔊 Sound (PCM Click)", sal_snd, v -> { sal_snd = v; refChk(); });
         chk_vib_bio = addChk(col_bio, "📳 Haptic (Vibration)", sal_vib, v -> { sal_vib = v; refChk(); });
@@ -736,7 +890,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(26, 36, 26, 66);
+        col.setPadding(24, 34, 24, 68);
         pan_cfg.addView(col);
 
         LinearLayout fil_cfg_top = new LinearLayout(this);
@@ -749,7 +903,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
         fil_cfg_top.addView(btn_cer);
 
         Button btn_bio_rap = new Button(this);
-        btn_bio_rap.setText("♥ Biofeedback");
+        btn_bio_rap.setText("♥ Bio / ⏰");
         btn_bio_rap.setOnClickListener(v -> abrPanBio());
         fil_cfg_top.addView(btn_bio_rap);
         col.addView(fil_cfg_top);
@@ -917,7 +1071,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 chr_sig_up = 0.0;
                 ult_utc_tic = -1L;
             }
-            regCar(false); // Never re-prompt in a loop when opening Biofeedback
+            regCar(false);
             synBioCoord(aho);
             grdCfg();
             refChk();
@@ -942,6 +1096,49 @@ public class StudioActivity extends Activity implements SensorEventListener {
         if (chk_snd_bio != null && chk_snd_bio.isChecked() != sal_snd) chk_snd_bio.setChecked(sal_snd);
         if (chk_vib_cfg != null && chk_vib_cfg.isChecked() != sal_vib) chk_vib_cfg.setChecked(sal_vib);
         if (chk_vib_bio != null && chk_vib_bio.isChecked() != sal_vib) chk_vib_bio.setChecked(sal_vib);
+    }
+
+    private void abrTecAlm() {
+        long aho = System.currentTimeMillis();
+        Calendar cal_sug = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        cal_sug.setTimeInMillis(aho + (long) tz_off * 3_600_000L + 900_000L);
+        EditText inp = new EditText(this);
+        inp.setInputType(InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME);
+        estInp(inp);
+        inp.setHint("HH:MM");
+        inp.setText(DIG_2[cal_sug.get(Calendar.HOUR_OF_DAY)] + ":" + DIG_2[cal_sug.get(Calendar.MINUTE)]);
+        inp.selectAll();
+
+        AlertDialog dlg = new AlertDialog.Builder(this)
+            .setTitle("Alarm Time (UTC " + (tz_off >= 0 ? "+" : "") + tz_off + ")")
+            .setView(inp)
+            .setPositiveButton("Set", (d, w) -> {
+                String[] prt = inp.getText().toString().trim().split("[^0-9]+");
+                try {
+                    int[] v = new int[]{0, 0};
+                    int cnt = 0;
+                    for (String s : prt) if (!s.isEmpty() && cnt < 2) v[cnt++] = Integer.parseInt(s);
+                    if (cnt < 2 || v[0] < 0 || v[0] > 23 || v[1] < 0 || v[1] > 59) throw new IllegalArgumentException();
+
+                    long aho_n = System.currentTimeMillis();
+                    long off_ms = (long) tz_off * 3_600_000L;
+                    Calendar cal_tgt = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+                    cal_tgt.setTimeInMillis(aho_n + off_ms);
+                    cal_tgt.set(Calendar.HOUR_OF_DAY, v[0]);
+                    cal_tgt.set(Calendar.MINUTE, v[1]);
+                    cal_tgt.set(Calendar.SECOND, 0);
+                    cal_tgt.set(Calendar.MILLISECOND, 0);
+                    long tgt_utc = cal_tgt.getTimeInMillis() - off_ms;
+                    if (tgt_utc <= aho_n + 5000L) tgt_utc += DIA_MS_LNG;
+                    prgAlm(tgt_utc - aho_n);
+                } catch (Exception ignored) {
+                    Toast.makeText(this, "Use HH:MM (00-23:00-59)", Toast.LENGTH_SHORT).show();
+                }
+            })
+            .setNegativeButton("Cancel", null)
+            .create();
+        dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     private void abrTecHz() {
@@ -1027,6 +1224,14 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private interface IntGet { int get(); }
     private interface IntSet { void set(int v); }
     private interface BoolSet { void set(boolean v); }
+
+    private void addAlmBtn(LinearLayout par, String lbl, Runnable act) {
+        Button b = new Button(this);
+        b.setText(lbl);
+        b.setTag("ALM");
+        b.setOnClickListener(v -> act.run());
+        par.addView(b);
+    }
 
     private void addBioBtn(LinearLayout par, String lbl, Runnable act) {
         Button b = new Button(this);
@@ -1140,6 +1345,18 @@ public class StudioActivity extends Activity implements SensorEventListener {
             elp_s / 60L, elp_s % 60L, bio_min, hz_val
         ));
 
+        if (txt_alm != null) {
+            if (alm_act && chr_alm_fin > aho) {
+                long rem_s = (chr_alm_fin - aho + 999L) / 1000L;
+                Calendar cal_fin = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+                cal_fin.setTimeInMillis(chr_alm_fin + (long) tz_off * 3_600_000L);
+                String hr_fin = DIG_2[cal_fin.get(Calendar.HOUR_OF_DAY)] + ":" + DIG_2[cal_fin.get(Calendar.MINUTE)];
+                txt_alm.setText(String.format(Locale.US, "RED COUNTDOWN %02d:%02d (at %s)", rem_s / 60L, rem_s % 60L, hr_fin));
+            } else {
+                txt_alm.setText("OFF · Tap preset or HH:MM");
+            }
+        }
+
         txt_est.setText(String.format(Locale.US, "%.1f BPM · %.3f Hz\n%.1f ms · %s · Ros /%s",
             bpm_eq, hz_val, per_ms, str_pan, cnt_ros == 0 ? "OFF" : String.valueOf(cnt_ros)));
 
@@ -1189,7 +1406,6 @@ public class StudioActivity extends Activity implements SensorEventListener {
         if (inc_sec) idx_sec = (idx_sec + 1) % 23;
 
         if (mod_sel == MOD_BIO) {
-            // Keep Biofeedback calm & clear: no 23-beat Rosary jolt, pure 3-tier guidance
             flg_acc = false;
             est_bio = calcEstBio();
             if (sal_vib) vibBio(est_bio);
@@ -1226,13 +1442,10 @@ public class StudioActivity extends Activity implements SensorEventListener {
         return buf;
     }
 
-    // Replays pre-allocated static AudioTrack immediately with zero thread churn
     private void tocTrk(AudioTrack trk) {
         if (trk == null) return;
         try {
-            if (trk.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
-                trk.pause();
-            }
+            if (trk.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) trk.pause();
             trk.stop();
             trk.reloadStaticData();
             trk.play();
@@ -1252,11 +1465,41 @@ public class StudioActivity extends Activity implements SensorEventListener {
         } catch (Exception ignored) {}
     }
 
-    // Biofeedback directional pulse: brief (12ms), normal (22ms), or firmer (45ms)
+    // Gentle double-pulse wake signature when the Red Countdown Alarm fires
+    private void vibDob() {
+        if (sys_vib == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                sys_vib.vibrate(VibrationEffect.createWaveform(
+                    new long[]{0L, 35L, 80L, 35L},
+                    new int[]{0, 185, 0, 210},
+                    -1
+                ));
+            } else {
+                @SuppressWarnings("deprecation")
+                long[] pat = new long[]{0L, 35L, 80L, 35L};
+                sys_vib.vibrate(pat, -1);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    // 3-tier Biofeedback haptics + smooth 60s progressive wake ramp right after alarm
     private void vibBio(int est_dir) {
         if (sys_vib == null) return;
         long dur_vib = (est_dir > 0) ? 12L : (est_dir < 0 ? 45L : 22L);
         int amp_vib = (est_dir > 0) ? 85 : (est_dir < 0 ? 235 : 145);
+
+        if (alm_rmp_ini > 0L) {
+            long elp_r = System.currentTimeMillis() - alm_rmp_ini;
+            if (elp_r < ALM_RMP_MS) {
+                double prg_r = Math.max(0.0, Math.min(1.0, (double) elp_r / (double) ALM_RMP_MS));
+                dur_vib = Math.round(16.0 + 18.0 * prg_r);
+                amp_vib = (int) Math.round(60.0 + 160.0 * prg_r);
+            } else {
+                alm_rmp_ini = 0L;
+            }
+        }
+
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 sys_vib.vibrate(VibrationEffect.createOneShot(dur_vib, amp_vib));
@@ -1298,13 +1541,17 @@ public class StudioActivity extends Activity implements SensorEventListener {
             } else if (vis_hij instanceof Button) {
                 Button btn_act = (Button) vis_hij;
                 String txt_btn = btn_act.getText() == null ? "" : btn_act.getText().toString();
+                boolean es_alm = "ALM".equals(btn_act.getTag());
 
                 int col_fnd = 0xFF182733;
                 int col_brd = COL_CIA;
-                if (txt_btn.contains("Dial") || txt_btn.contains("Start")) {
+                if (es_alm) {
+                    col_fnd = 0xFF331119;
+                    col_brd = COL_ALM;
+                } else if (txt_btn.contains("Dial") || txt_btn.contains("Start")) {
                     col_fnd = 0xFF123626;
                     col_brd = COL_VER;
-                } else if (btn_act == btn_dir || txt_btn.contains("Biofeedback")
+                } else if (btn_act == btn_dir || txt_btn.contains("Bio")
                         || txt_btn.contains("Lock") || txt_btn.contains("Stop")
                         || txt_btn.contains("Exit")) {
                     col_fnd = 0xFF2F1423;
@@ -1317,8 +1564,8 @@ public class StudioActivity extends Activity implements SensorEventListener {
                     col_brd = COL_AMB;
                 }
 
-                float tam_sp = es_hor ? (num_hij >= 4 ? 11.5f : 12.0f) : 13.0f;
-                int pad_h = es_hor ? (num_hij >= 4 ? 8 : 12) : 18;
+                float tam_sp = es_hor ? (num_hij >= 4 ? 11.2f : 12.0f) : 13.0f;
+                int pad_h = es_hor ? (num_hij >= 4 ? 7 : 12) : 18;
                 int pad_v = es_hor ? 10 : 12;
                 int mrg_px = es_hor ? 3 : 5;
                 estBot(btn_act, col_fnd, col_brd, Color.WHITE, tam_sp, pad_h, pad_v, mrg_px);
@@ -1362,6 +1609,9 @@ public class StudioActivity extends Activity implements SensorEventListener {
         bio_pct = p.getInt("bio_pct", 10);
         if (bio_pct != 5 && bio_pct != 10 && bio_pct != 15 && bio_pct != 20) bio_pct = 10;
         bio_min = Math.max(1, Math.min(60, p.getInt("bio_min", 5)));
+        alm_act = p.getBoolean("alm_act", false);
+        chr_alm_ini = p.getLong("chr_alm_ini", 0L);
+        chr_alm_fin = p.getLong("chr_alm_fin", 0L);
         sal_vis = p.getBoolean("sal_vis", true);
         sal_vib = p.getBoolean("sal_vib", true);
         sal_snd = p.getBoolean("sal_snd", true);
@@ -1388,6 +1638,9 @@ public class StudioActivity extends Activity implements SensorEventListener {
             .putBoolean("dir_act", dir_act)
             .putInt("bio_pct", bio_pct)
             .putInt("bio_min", bio_min)
+            .putBoolean("alm_act", alm_act)
+            .putLong("chr_alm_ini", chr_alm_ini)
+            .putLong("chr_alm_fin", chr_alm_fin)
             .putBoolean("sal_vis", sal_vis)
             .putBoolean("sal_vib", sal_vib)
             .putBoolean("sal_snd", sal_snd)
@@ -1408,7 +1661,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
             .apply();
     }
 
-    // Zero-allocation VSYNC dial renderer (rock-steady second hands on Wear OS)
+    // Zero-allocation VSYNC circular dial with green Biofeedback arc + red Alarm countdown arc
     private class EsferaRelojView extends View {
         private final Paint pnt = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF arc_bnd = new RectF();
@@ -1416,7 +1669,6 @@ public class StudioActivity extends Activity implements SensorEventListener {
         private final Calendar cal_utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         private final int[] col_orb = new int[]{ COL_CIA, COL_VER, COL_AMB, COL_ROS };
 
-        // Cached strings updated only when integer values change
         private long ult_ano_c = -1L;
         private String cad_ano = "A07";
         private int ult_bpm_c = -1;
@@ -1427,6 +1679,8 @@ public class StudioActivity extends Activity implements SensorEventListener {
         private boolean ult_dir_c = false;
         private int ult_pct_c = -1;
         private String cad_sub = "1.000 Hz";
+        private long ult_alm_s = -1L;
+        private String cad_alm = "";
 
         EsferaRelojView(Context ctx) {
             super(ctx);
@@ -1476,7 +1730,6 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 }
             }
 
-            // Borderless ⚙ at 12 o'clock
             dibTxt(cnv, "⚙", cx, cy - 154f * esc, 28f * esc, COL_VIO);
 
             // Live 3-second hold progress rim
@@ -1492,15 +1745,45 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 cnv.drawArc(arc_bnd, ang_ini - 90f * prg_prs, 180f * prg_prs, false, pnt);
             }
 
+            // Biofeedback progress arc (green Relax / amber Activate, growing 0 -> 360)
             if (mod_sel == MOD_BIO) {
                 double prg = calcBioPrg(aho);
                 if (prg > 0.0) {
                     float r_bio = 188f * esc;
                     arc_bnd.set(cx - r_bio, cy - r_bio, cx + r_bio, cy + r_bio);
                     pnt.setStyle(Paint.Style.STROKE);
+                    pnt.setStrokeCap(Paint.Cap.ROUND);
                     pnt.setColor(dir_act ? COL_BIO_A : COL_BIO_R);
                     pnt.setStrokeWidth(3.5f * esc);
                     cnv.drawArc(arc_bnd, -90f, (float) (360.0 * prg), false, pnt);
+                }
+            }
+
+            // Activation Alarm countdown arc in RED (shrinking 360 -> 0 back toward 12 o'clock)
+            if (alm_act && chr_alm_fin > chr_alm_ini) {
+                long rem_alm = chr_alm_fin - aho;
+                if (rem_alm > 0L) {
+                    double tot_alm = (double) Math.max(1000L, chr_alm_fin - chr_alm_ini);
+                    float frc_alm = (float) Math.max(0.0, Math.min(1.0, (double) rem_alm / tot_alm));
+                    float r_alm = (mod_sel == MOD_BIO) ? (180f * esc) : (188f * esc);
+                    arc_bnd.set(cx - r_alm, cy - r_alm, cx + r_alm, cy + r_alm);
+                    pnt.setStyle(Paint.Style.STROKE);
+                    pnt.setStrokeCap(Paint.Cap.ROUND);
+                    pnt.setColor(COL_ALM);
+                    pnt.setStrokeWidth(4.0f * esc);
+                    cnv.drawArc(arc_bnd, -90f, 360f * frc_alm, false, pnt);
+
+                    long rem_s = (rem_alm + 999L) / 1000L;
+                    if (rem_s != ult_alm_s) {
+                        ult_alm_s = rem_s;
+                        long hh = rem_s / 3600L;
+                        long mm = (rem_s % 3600L) / 60L;
+                        long ss = rem_s % 60L;
+                        cad_alm = (hh > 0L)
+                            ? ("⏰ " + DIG_2[(int) Math.min(99L, hh)] + ":" + DIG_2[(int) mm])
+                            : ("⏰ " + DIG_2[(int) mm] + ":" + DIG_2[(int) ss]);
+                    }
+                    dibTxt(cnv, cad_alm, cx, cy - 126f * esc, 13.5f * esc, COL_ALM);
                 }
             }
 
@@ -1538,12 +1821,9 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 float py = cy + r_p * (float) Math.sin(ang_p);
                 double fas_cur = Math.min(1.0, Math.max(0.0, (double) (aho_up - ult_pul_up) / Math.max(25.0, ult_per_ms)));
                 float rad_d = (float) (7.0 * (1.18 - 0.28 * fas_cur)) * esc;
-                int col_pun;
-                if (mod_sel == MOD_BIO) {
-                    col_pun = (est_bio > 0) ? COL_VER : (est_bio < 0 ? COL_ROS : COL_CIA);
-                } else {
-                    col_pun = flg_acc ? COL_ROS : COL_CIA;
-                }
+                int col_pun = (mod_sel == MOD_BIO)
+                    ? (est_bio > 0 ? COL_VER : (est_bio < 0 ? COL_ROS : COL_CIA))
+                    : (flg_acc ? COL_ROS : COL_CIA);
                 pnt.setStyle(Paint.Style.FILL);
                 pnt.setColor(col_pun);
                 cnv.drawCircle(px, py, rad_d, pnt);
