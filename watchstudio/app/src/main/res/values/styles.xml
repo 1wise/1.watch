@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Timestamp: 2026-12-17 | Version: 1.7.2 | Author: https://www.alawise.es/1-s -->
+<resources>
+    <style name="Theme.PanIpSysWatch" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowSwipeToDismiss">false</item>
+        <item name="android:windowBackground">#080D11</item>
+    </style>
+</resources>

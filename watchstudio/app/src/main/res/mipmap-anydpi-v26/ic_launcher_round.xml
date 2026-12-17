@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Timestamp: 2026-12-17 | Version: 1.7.2 | Author: https://www.alawise.es/1-s -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_logo_bg" />
+    <foreground android:drawable="@drawable/ic_logo_1watch" />
+</adaptive-icon>
