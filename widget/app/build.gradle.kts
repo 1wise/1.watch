@@ -16,7 +16,7 @@ android {
         applicationId = "es.panipsys.widget"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
+        versionCode = 29
         versionName = "1.7.2"
     }
 
@@ -48,8 +48,8 @@ android {
             if (cfg_rel.storeFile != null) {
                 signingConfig = cfg_rel
             }
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 

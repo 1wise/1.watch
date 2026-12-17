@@ -58,3 +58,13 @@ Located inside the lower-half panel (`⏰ ACTIVATION ALARM`):
 ## 5. Wellness & Non-Medical Boundary
 
 `Sensor.TYPE_HEART_RATE` returns a vendor-smoothed average BPM value — not raw ECG waveforms and not acoustic heart sounds. Any irregular sensation felt against a steady haptic pulse is perceptual contrast against the metronome, not arrhythmia or murmur detection. This software is strictly a general-wellness and educational timing instrument.
+
+---
+
+## 6. Mobile & Tablet Camera PPG PoC (`es.panipsys.widget`)
+
+Phone and tablet builds (`ObservatorioActivity.kt` + `PpgCamSensor.java`) mirror the full Wear OS conditioning suite (`Biofeedback Ramp`, unlimited `AIM ±5 BPM`, and `Red Countdown Activation Alarm`) using pure **Camera2 fingertip Photoplethysmography (PPG)** as a proof-of-concept optical cadence input:
+
+* **Optical Pipeline:** Captures low-resolution `YUV_420_888` frames at fixed ~30 fps, locks White Balance (`DAYLIGHT`), blends Green + Red reflection channels, and engages `CONTROL_AE_LOCK` after ~1.2 s of steady fingertip contact so Auto-Exposure stops suppressing the pulse waveform.
+* **Auto-Torch (`OFF / AUTO / ON`):** Keeps the rear LED off whenever ambient light is sufficient, activates `FLASH_MODE_TORCH` with slight negative EV compensation only in dim conditions, backs off if saturated, and automatically yields the LED strobe while PPG is active. Tablets without a rear flash operate cleanly in ambient light.
+* **Multi-Lens Camera Bars (e.g., Pixel 9 Pro):** On phones where the LED flash sits far from the primary wide lens, cover the primary lens (`cam0`) gently with the fingertip pad while letting LED light couple into the finger edge; live telemetry (`cam0 Y:.. Cr:.. G:.. AE:L`) in the bottom oscilloscope strip confirms contact and exposure lock.
