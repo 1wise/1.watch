@@ -83,6 +83,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private static final int MAX_MHZ = 40_000;
     private static final double MIN_PER_MS = 25.0;
     private static final double FAS_DIA = 0.62;
+    private static final double UMB_BIO_BPM = 2.0;
     private static final long DUR_PRS_MS = 3000L;
     private static final long LIM_WKL_MS = 3_600_000L; // 60 min safety cap
     private static final int REQ_SEN_PRM = 4201;
@@ -158,6 +159,7 @@ public class StudioActivity extends Activity implements SensorEventListener {
     private volatile int idx_sec = 0;
     private volatile long idx_pul = 0L;
     private volatile boolean flg_acc = false;
+    private volatile int est_bio = 0;
     private volatile long chr_str_fin = 0L;
     private volatile long ult_pul_up = 0L;
     private volatile double ult_per_ms = 1000.0;
@@ -1128,11 +1130,13 @@ public class StudioActivity extends Activity implements SensorEventListener {
         long dur_s = (long) bio_min * 60L;
         long elp_s = Math.min(dur_s, Math.max(0L, (aho - chr_bio_ini) / 1000L));
         double tgt_b = bpm_ini * (1.0 + (dir_act ? 1.0 : -1.0) * (bio_pct / 100.0));
+        int dir_bio = calcEstBio();
+        String mrk_bio = (dir_bio > 0) ? "✓" : (dir_bio < 0 ? "!" : "=");
         txt_bio.setText(String.format(
             Locale.US,
-            "♥ %.0f%s → %.1f BPM (%s%d%%)\n%02d:%02d / %02d:00 · %.3f Hz",
+            "♥ %.0f%s → %.1f BPM (%s%d%%) [%s]\n%02d:%02d / %02d:00 · %.3f Hz",
             bpm_ini, flg_bpm_cap ? "" : "?", tgt_b,
-            dir_act ? "+" : "-", bio_pct,
+            dir_act ? "+" : "-", bio_pct, mrk_bio,
             elp_s / 60L, elp_s % 60L, bio_min, hz_val
         ));
 
@@ -1171,13 +1175,32 @@ public class StudioActivity extends Activity implements SensorEventListener {
         return Math.max(MIN_PER_MS, per_teo);
     }
 
+    // Evaluates real HR delta vs anchored bpm_ini (+1 positive, 0 neutral, -1 opposite)
+    private int calcEstBio() {
+        if (!flg_bpm_cap) return 0;
+        double dlt_ini = dir_act ? (bpm_car - bpm_ini) : (bpm_ini - bpm_car);
+        if (dlt_ini >= UMB_BIO_BPM) return 1;
+        if (dlt_ini <= -UMB_BIO_BPM) return -1;
+        return 0;
+    }
+
     private void dspPul(long aho, boolean inc_sec) {
         idx_pul++;
         if (inc_sec) idx_sec = (idx_sec + 1) % 23;
-        flg_acc = (cnt_ros > 0) && ((idx_pul % (long) cnt_ros) == 0L);
 
-        if (sal_vib) vibPul(flg_acc);
-        if (sal_snd) tocTrk(flg_acc ? trk_acc : trk_nor);
+        if (mod_sel == MOD_BIO) {
+            // Keep Biofeedback calm & clear: no 23-beat Rosary jolt, pure 3-tier guidance
+            flg_acc = false;
+            est_bio = calcEstBio();
+            if (sal_vib) vibBio(est_bio);
+            if (sal_snd) tocTrk(trk_nor);
+        } else {
+            est_bio = 0;
+            flg_acc = (cnt_ros > 0) && ((idx_pul % (long) cnt_ros) == 0L);
+            if (sal_vib) vibPul(flg_acc);
+            if (sal_snd) tocTrk(flg_acc ? trk_acc : trk_nor);
+        }
+
         if (sal_str) {
             chr_str_fin = aho + 42L;
             if (id_led != null) {
@@ -1224,6 +1247,22 @@ public class StudioActivity extends Activity implements SensorEventListener {
             } else {
                 @SuppressWarnings("deprecation")
                 long d = 45L;
+                sys_vib.vibrate(d);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    // Biofeedback directional pulse: brief (12ms), normal (22ms), or firmer (45ms)
+    private void vibBio(int est_dir) {
+        if (sys_vib == null) return;
+        long dur_vib = (est_dir > 0) ? 12L : (est_dir < 0 ? 45L : 22L);
+        int amp_vib = (est_dir > 0) ? 85 : (est_dir < 0 ? 235 : 145);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                sys_vib.vibrate(VibrationEffect.createOneShot(dur_vib, amp_vib));
+            } else {
+                @SuppressWarnings("deprecation")
+                long d = dur_vib;
                 sys_vib.vibrate(d);
             }
         } catch (Exception ignored) {}
@@ -1499,8 +1538,14 @@ public class StudioActivity extends Activity implements SensorEventListener {
                 float py = cy + r_p * (float) Math.sin(ang_p);
                 double fas_cur = Math.min(1.0, Math.max(0.0, (double) (aho_up - ult_pul_up) / Math.max(25.0, ult_per_ms)));
                 float rad_d = (float) (7.0 * (1.18 - 0.28 * fas_cur)) * esc;
+                int col_pun;
+                if (mod_sel == MOD_BIO) {
+                    col_pun = (est_bio > 0) ? COL_VER : (est_bio < 0 ? COL_ROS : COL_CIA);
+                } else {
+                    col_pun = flg_acc ? COL_ROS : COL_CIA;
+                }
                 pnt.setStyle(Paint.Style.FILL);
-                pnt.setColor(flg_acc ? COL_ROS : COL_CIA);
+                pnt.setColor(col_pun);
                 cnv.drawCircle(px, py, rad_d, pnt);
             }
 
