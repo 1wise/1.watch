@@ -18,3 +18,8 @@ Author & Credits: [https://www.alawise.es/1-s](https://www.alawise.es/1-s)
 * **Lossless Translator:** Direct entry in **Hz (3 decimals, `0.001–40.000 Hz`)**, **BPM**, or **PanIpSys (`16/23/16/23`)**, preserving the closest equivalent value and phase when switching systems.
 * **Biofeedback Ramps:** Guided **Relax (`-5%`, `-10%`, `-15%`, `-20%`)** or **Activate (`+5%`, `+10%`, `+15%`, `+20%`)** over `X` minutes, aligned to the **diastolic peak (`0.62` phase)**.
 * **Multifunctional Outputs:** 23-section orbital dot, Rosary accent counter, synthesized PCM click, haptic vibration, and optical/LED Strobe Flash.
+
+## License
+
+* **Concept & Time Architecture (Creative Commons CC BY 4.0):** Attribution is fulfilled by mentioning [https://www.panipsys.es/al-tiempo/](https://www.panipsys.es/al-tiempo/).
+* **Android Mechanics & Source Code (MIT License):** Open for forks and reuse; keep the Git reference [https://www.alawise.es/1-s](https://www.alawise.es/1-s).
