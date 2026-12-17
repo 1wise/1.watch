@@ -1,8 +1,8 @@
 # ==============================================================================
-# Timestamp: 2026-12-09
-# Version: 1.0.1
-# Author & Credits: [https://www.alawise.es/1-s](https://www.alawise.es/1-s)
-# GitHub Actions CI verifying clean pre-compilation builds & zero-dex WFF v2.
+# Timestamp: 2026-12-17
+# Version: 1.7.2
+# Author & Credits: https://www.alawise.es/1-s
+# GitHub Actions CI verifying clean builds for all 4 apps & zero-dex WFF v2.
 # ==============================================================================
 name: Build 1 Watch Suite
 
@@ -34,6 +34,12 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease
           python3 -c 'import zipfile, glob; f=glob.glob("app/build/outputs/bundle/release/*.aab")[0]; dex=[n for n in zipfile.ZipFile(f).namelist() if n.endswith(".dex")]; assert not dex, dex; print("[OK] 0 .dex in", f)'
+
+      - name: Build Wear OS 1 Watch Pulse Studio
+        working-directory: watchstudio
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Build Android Mobile & Tablet Widgets
         working-directory: widget

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Timestamp: 2026-12-16
+  Version: 1.7.2
+  Author & Credits: https://www.alawise.es/1-s
+  Launcher strings for 1 Watch Studio (Sound, Haptic & Keyboard Input).
+-->
+<resources>
+    <string name="app_name">1 Watch Pulse</string>
+</resources>
