@@ -197,6 +197,19 @@ object EsferaV172 {
         cnv.drawCircle(cx, cy, 4.5f * esc, pnt)
 
         cnv.restore()
+    
+        // Optical circular strobe aligned to diastolic pulse cue (never baked into widget bitmap)
+        if (!es_wgt && cfg.bpm_str && met.chr_ult > 0L && (chr_ts - met.chr_ult) in 0L..42L) {
+            val str_cx = cnv.width / 2f
+            val str_cy = cnv.height / 2f
+            val str_esc = minOf(cnv.width, cnv.height) / 450f
+            val p_str = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = if (met.flg_acc) Color.parseColor("#E6FF627A") else Color.parseColor("#E6EEF2F1")
+                strokeWidth = 7.0f * str_esc
+            }
+            cnv.drawCircle(str_cx, str_cy, 212f * str_esc, p_str)
+        }
     }
 
     // Fine 16-ray radial star emblem reaching only up to the innermost orbit (78f * esc)

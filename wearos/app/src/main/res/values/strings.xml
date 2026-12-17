@@ -1,32 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Timestamp: 2026-12-09
-  Version: 1.3.5
+  Timestamp: 2026-12-16
+  Version: 1.7.2
   Author & Credits: https://www.alawise.es/1-s
-  International display name "1 Watch" for Wear OS Watch Face picker.
+  Calibrated Wear OS WFF v2 strings (Disalter / 1wise.es).
 -->
 <resources>
     <string name="app_name">1 Watch</string>
     <string name="watch_face_name">1 Watch</string>
+
+    <string name="cfg_bio_tit">Mode / Calibration</string>
+    <string name="cfg_bio_car">BPM (Cardio Live)</string>
+    <string name="cfg_bio_c05">Classic 0.500 Hz</string>
+    <string name="cfg_bio_c1">Classic 1.000 Hz</string>
+    <string name="cfg_bio_c2">Classic 2.000 Hz</string>
+    <string name="cfg_bio_c4">Classic 4.000 Hz</string>
+    <string name="cfg_bio_c10">Classic 10.000 Hz</string>
+    <string name="cfg_bio_p1">Pan 16/23 (1.567 Hz)</string>
+    <string name="cfg_bio_p365">Pan 365 (1.555 Hz)</string>
+    <string name="cfg_bio_p2">Pan 1/2 p-seg (3.135 Hz)</string>
+    <string name="cfg_bio_p4">Pan 1/4 p-seg (6.270 Hz)</string>
+    <string name="cfg_bio_p16">Pan 1/16 f5 (25.079 Hz)</string>
+    <string name="cfg_bio_r5">Relax -5pct (Slow)</string>
+    <string name="cfg_bio_r10">Relax -10pct (Slow)</string>
+    <string name="cfg_bio_r15">Relax -15pct (Slow)</string>
+    <string name="cfg_bio_r20">Relax -20pct (Slow)</string>
+    <string name="cfg_bio_a5">Activate +5pct (Fast)</string>
+    <string name="cfg_bio_a10">Activate +10pct (Fast)</string>
+    <string name="cfg_bio_a15">Activate +15pct (Fast)</string>
+    <string name="cfg_bio_a20">Activate +20pct (Fast)</string>
+
+    <string name="cfg_dur_tit">Bio Time (X min)</string>
+    <string name="cfg_dur_1">Bio 1 min</string>
+    <string name="cfg_dur_3">Bio 3 min</string>
+    <string name="cfg_dur_5">Bio 5 min</string>
+    <string name="cfg_dur_10">Bio 10 min</string>
+    <string name="cfg_dur_15">Bio 15 min</string>
+    <string name="cfg_dur_20">Bio 20 min</string>
+    <string name="cfg_dur_30">Bio 30 min</string>
+
+    <string name="cfg_rat_tit">Rate / Strobe Mul</string>
+    <string name="cfg_rat_05">Rate 0.5x</string>
+    <string name="cfg_rat_1">Rate 1x</string>
+    <string name="cfg_rat_2">Rate 2x</string>
+    <string name="cfg_rat_4">Rate 4x</string>
+    <string name="cfg_rat_8">Rate 8x</string>
+    <string name="cfg_rat_10">Rate 10x</string>
+    <string name="cfg_rat_12">Rate 12x</string>
+    <string name="cfg_rat_16">Rate 16x (f5)</string>
+    <string name="cfg_rat_23">Rate 23x (f6)</string>
+
+    <string name="cfg_str_tit">Strobe Flash</string>
+    <string name="cfg_str_off">🔴 Strobe Off</string>
+    <string name="cfg_str_orb">🟢 Strobe Halo</string>
+    <string name="cfg_str_rim">🟢 Strobe Rim</string>
+    <string name="cfg_str_ful">🟢 Strobe Full</string>
+
     <string name="cfg_tz_tit">Time Zone</string>
     <string name="cfg_tz_0">UTC +0</string>
     <string name="cfg_tz_1">UTC +1 (CET)</string>
     <string name="cfg_tz_2">UTC +2 (CEST)</string>
     <string name="cfg_tz_m5">UTC -5 (EST)</string>
     <string name="cfg_tz_m8">UTC -8 (PST)</string>
-    <string name="cfg_dig_tit">Digital &amp; Dates</string>
-    <string name="cfg_pan_tit">PanIpSys Glyphs</string>
-    <string name="cfg_man_tit">Analog Hands</string>
-    <string name="cfg_bpm_tit">Heart Rate (BPM)</string>
-    <string name="cfg_gem_tit">Gemini Button</string>
-    <string name="cfg_opt_on">Show</string>
-    <string name="cfg_opt_off">Hide</string>
+
     <string name="cfg_cla_ana_tit">Classic Analog</string>
+    <string name="cfg_cla_ana_on">🟢 Cla Ana</string>
+    <string name="cfg_cla_ana_off">🔴 Cla Ana</string>
+
     <string name="cfg_cla_dig_tit">Classic Digital</string>
+    <string name="cfg_cla_dig_on">🟢 Cla Dig</string>
+    <string name="cfg_cla_dig_off">🔴 Cla Dig</string>
+
     <string name="cfg_cla_grd_tit">Classic Grid</string>
+    <string name="cfg_cla_grd_on">🟢 Cla Grd</string>
+    <string name="cfg_cla_grd_off">🔴 Cla Grd</string>
+
     <string name="cfg_pan_ana_tit">PanIpSys Analog</string>
+    <string name="cfg_pan_ana_on">🟢 Pan Ana</string>
+    <string name="cfg_pan_ana_off">🔴 Pan Ana</string>
+
     <string name="cfg_pan_dig_tit">PanIpSys Digital</string>
+    <string name="cfg_pan_dig_on">🟢 Pan Dig</string>
+    <string name="cfg_pan_dig_off">🔴 Pan Dig</string>
+
     <string name="cfg_pan_grd_tit">PanIpSys Grid</string>
-    <string name="cfg_bpm_dot_tit">BPM Dot</string>
+    <string name="cfg_pan_grd_on">🟢 Pan Grd</string>
+    <string name="cfg_pan_grd_off">🔴 Pan Grd</string>
+
+    <string name="cfg_bpm_dot_tit">Pulse Dot</string>
+    <string name="cfg_bpm_dot_on">🟢 BPM Dot</string>
+    <string name="cfg_bpm_dot_off">🔴 BPM Dot</string>
+
     <string name="cfg_bpm_dig_tit">BPM Digital</string>
+    <string name="cfg_bpm_dig_on">🟢 BPM Dig</string>
+    <string name="cfg_bpm_dig_off">🔴 BPM Dig</string>
 </resources>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Timestamp: 2026-12-09
-  Version: 0.6.0-alpha
+  Timestamp: 2026-12-16
+  Version: 1.7.2
   Author & Credits: https://www.alawise.es/1-s
-  Resource-only Watch Face Format (WFF) AndroidManifest for Google Play compliance.
+  Strict resource-only Watch Face Format (WFF) v2 AndroidManifest (zero-dex).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -31,6 +31,6 @@
 
         <property
             android:name="com.google.wear.watchface.format.publisher"
-            android:value="PanIpSys - https://www.alawise.es/1-s" />
+            android:value="Disalter (disalter.com) · 1wise.es - https://www.alawise.es/1-s" />
     </application>
 </manifest>

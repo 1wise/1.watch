@@ -1,71 +1,49 @@
 <!DOCTYPE html>
 <!--
-  Timestamp: 2026-12-09
-  Version: 1.2.1
+  Timestamp: 2026-12-17
+  Version: 1.7.2
   Author & Credits: https://www.alawise.es/1-s
-  Public distribution portal for 1 Watch (Wear OS, Mobile, Tablet).
+  Release landing page for 1 Watch v1.7.2 (Disalter / 1wise.es HID Division).
 -->
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>1 Watch · PanIpSys Apps (time.1-s.es / ntp.1-s.es)</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1 Watch v1.7.2 · Disalter (1wise.es)</title>
   <style>
-    body { background:#060a0c; color:#eef2f1; font-family:monospace; max-width:760px; margin:2rem auto; padding:0 1rem; line-height:1.5; }
-    h1 { color:#c79cff; border-bottom:1px solid #312e81; padding-bottom:.5rem; }
-    .card { background:#0b1113; border:1px solid #7252de66; border-radius:12px; padding:1rem 1.25rem; margin:1rem 0; }
-    a.btn { display:inline-block; margin-top:.5rem; padding:.5rem .9rem; background:#7252de; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold; }
-    code { color:#38bdf8; }
-    footer { margin-top:2rem; font-size:.85rem; color:#94a3b8; }
+    body { background:#080D11; color:#EEF2F1; font-family:monospace; max-width:820px; margin:2rem auto; padding:0 1rem; line-height:1.5; }
+    h1, h2 { color:#C79CFF; }
+    a { color:#38BDF8; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .crd { background:#101920; border:1px solid #243340; border-radius:8px; padding:1rem; margin:1rem 0; }
+    .tag { color:#61F587; font-weight:bold; }
   </style>
 </head>
 <body>
-  <h1>1 Watch · PanIpSys 16/23</h1>
-  <p>Signed release packages synchronized with UTC and the PanIpSys 128-year civil & intraday fractal standard (<code>16 → 23 → 16 → 23</code>).</p>
+  <h1>1 Watch · v1.7.2</h1>
+  <p><span class="tag">Disalter (<a href="https://disalter.com">disalter.com</a>)</span> — HID Division of <a href="https://1wise.es">1wise.es</a></p>
 
-  <div class="card">
-    <h2>1. Wear OS Watch Face (Pixel Watch / Wear OS 4+)</h2>
-    <p>Watch Face Format v2 dial with 16 inner radial markers, 23 indigo outer markers, discrete 60-step UTC second hand, and heart-rate 23-step pulse beacon.</p>
-    <a class="btn" href="1-watch-wearos.apk">Download Wear OS APK</a>
+  <div class="crd">
+    <h2>Release APKs (Signed)</h2>
+    <ul>
+      <li><a href="apk/1-watch-wearos-wff-v1.7.2.apk">1-watch-wearos-wff-v1.7.2.apk</a> — Wear OS Watch Face (WFF v2, zero-dex)</li>
+      <li><a href="apk/1-watch-wearos-pulse-v1.7.2.apk">1-watch-wearos-pulse-v1.7.2.apk</a> — Wear OS 1 Watch Pulse Studio (&gt;30s always-on dial, Sound, Haptic, Keyboard Hz &amp; 16/23/16/23)</li>
+      <li><a href="apk/1-watch-mobile-v1.7.2.apk">1-watch-mobile-v1.7.2.apk</a> — Android Mobile Observatory &amp; Widget</li>
+      <li><a href="apk/1-watch-tablet-v1.7.2.apk">1-watch-tablet-v1.7.2.apk</a> — Android Tablet Observatory</li>
+      <li><a href="apk/SHA256SUMS.txt">SHA256SUMS.txt</a> — Cryptographic checksums</li>
+    </ul>
   </div>
 
-  <div class="card">
-    <h2>2. Android Mobile Widget (Transparent 2×2)</h2>
-    <p>Transparent floating observatory dial with live 1-second UTC hands for Android smartphones (Android 8.0+ / API 26–36).</p>
-    <a class="btn" href="1-watch-movil.apk">Download Mobile APK</a>
+  <div class="crd">
+    <h2>Highlights</h2>
+    <ul>
+      <li>Lossless translation across <strong>Hz (3 decimals, up to 40.000 Hz)</strong>, <strong>BPM</strong>, and <strong>PanIpSys (16/23/16/23)</strong>.</li>
+      <li><strong>Biofeedback</strong>: Relax (-5/-10/-15/-20%) &amp; Activate (+5/+10/+15/+20%) over X minutes, aligned to the <strong>diastolic peak (0.62)</strong>.</li>
+      <li>Independent <strong>Visual (23-section ring)</strong>, <strong>PCM Sound</strong>, <strong>Haptic Vibration (Rosary)</strong>, and <strong>Optical/LED Strobe Flash</strong>.</li>
+    </ul>
   </div>
 
-  <div class="card">
-    <h2>3. Android Tablet Widget (Transparent 3×3+)</h2>
-    <p>Transparent observatory dial with internal UTC & PanIpSys readout inside the dial for Android tablets.</p>
-    <a class="btn" href="1-watch-tablet.apk">Download Tablet APK</a>
-  </div>
-
-  <p>Verify package integrity: <a href="SHA256SUMS.txt" style="color:#61f587;">SHA256SUMS.txt</a> · <a href="privacidad.html" style="color:#ffc45b;">Privacy Policy (Google Play)</a></p>
-
-  
-<!-- PANIPSYS_BIO_MET_START -->
-<section id="biofeedback-metronomo" style="margin: 1.5rem auto; max-width: 820px; padding: 1.1rem 1.25rem; border: 1px solid #283945; border-radius: 12px; background: rgba(13, 23, 30, 0.85);">
-  <h2 style="margin: 0 0 0.75rem 0; font-size: 1.1rem; color: #eef2f1;">Biofeedback visual cardíaco y metrónomo dual (Clásico / PanIpSys)</h2>
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem;">
-    <div style="padding: 0.85rem; border-left: 3px solid #e45c67; background: rgba(6, 10, 14, 0.55); border-radius: 6px;">
-      <strong style="color: #eac445;">Wear OS (Reloj) — Biofeedback visual cardíaco</strong>
-      <p style="margin: 0.45rem 0 0 0; font-size: 0.92rem; line-height: 1.45; color: #cfd8dc;">
-        Incorpora un sistema de biofeedback visual cardíaco en tiempo real: el punto orbital sobre el anillo de 23 secciones se sincroniza con el sensor de pulso (BPM) del reloj para ofrecer una lectura visual continua de la frecuencia cardíaca integrada en la esfera.
-      </p>
-    </div>
-    <div style="padding: 0.85rem; border-left: 3px solid #5b57e6; background: rgba(6, 10, 14, 0.55); border-radius: 6px;">
-      <strong style="color: #3dbb78;">Móvil y Tablet — Metrónomo dual sin pérdida</strong>
-      <p style="margin: 0.45rem 0 0 0; font-size: 0.92rem; line-height: 1.45; color: #cfd8dc;">
-        Integra un metrónomo de precisión operable tanto en <strong>tiempo Clásico</strong> (hercios con 3 decimales) como en escala fractal <strong>PanIpSys</strong> (<code>16 / 23 [pseudosegundo] / 16 / 23</code> enganchada a fase UTC), conservando idéntico el tempo y la fase al cambiar de sistema.
-      </p>
-    </div>
-  </div>
-</section>
-<!-- PANIPSYS_BIO_MET_END -->
-<footer>
-    Author & Credits: <a href="https://www.alawise.es/1-s" style="color:#c79cff;">https://www.alawise.es/1-s</a>
-  </footer>
+  <p>Author &amp; Credits: <a href="https://www.alawise.es/1-s">https://www.alawise.es/1-s</a></p>
 
 <p data-panipsys-release="1" style="font-family:monospace;font-size:0.9rem;opacity:0.85;">v1.7.2 · Publicado: 2026-12-16</p>
 </body>
