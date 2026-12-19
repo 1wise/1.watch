@@ -24,3 +24,6 @@ dist/
 *.iml
 .DS_Store
 captures/
+
+# Keep published release APKs tracked in apk/
+!apk/*.apk
